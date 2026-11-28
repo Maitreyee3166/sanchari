@@ -1,0 +1,31 @@
+export const endpoint = {
+  auth: {
+    register: "/api/auth/register",
+    verifyEmail: "/api/auth/verify-email",
+    resendOTP: "/api/auth/resend-otp",
+    login: "/api/auth/login",
+    forgotPassword: "/api/auth/forgot-password",
+    resetPassword: "/api/auth/reset-password",
+    logout: "/api/auth/logout",
+    becomeDriver: "/api/user/become-driver"
+  },
+  admin: {
+    user: {
+      list: "/api/admin/user/all",
+      status: "/api/admin/user/status",
+      delete: "/api/admin/user/delete"
+    },
+    driver: {
+      list: "/api/admin/driver/all",
+      appliedUser: "/api/admin/driver/application",
+      approve: "/api/admin/driver/verify"
+    }
+  },
+  user: {
+    search: "/api/ride/search",
+    bookingRequest: "/api/ride/requests"
+  },
+  driver: {
+    isAvailable: "/api/drivers/availability"
+  }
+};

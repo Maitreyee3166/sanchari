@@ -1,0 +1,38 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Sanchari API",
+    "version": "1.0.0",
+    "description": "Sanchari API documentation",
+    "contact": {
+      "name": ""
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3007",
+      "description": "Local Development Server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Auth API"
+    },
+    {
+      "name": "User",
+      "description": "User API"
+    }
+    
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+
+}

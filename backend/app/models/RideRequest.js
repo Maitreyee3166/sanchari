@@ -1,0 +1,75 @@
+const mongoose = require("mongoose");
+
+const rideRequestSchema = new mongoose.Schema(
+  {
+    passengerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    driverId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    // Present when joining an existing booked ride
+    rideId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Ride",
+      default: null,
+    },
+
+    pickupLocation: {
+      address: {
+        type: String,
+        required: true,
+      },
+      type: {
+        type: String,
+        default: "Point",
+      },
+      coordinates: {
+        type: [Number],
+        required: true,
+      },
+    },
+
+    dropLocation: {
+      address: {
+        type: String,
+        required: true,
+      },
+      type: {
+        type: String,
+        default: "Point",
+      },
+      coordinates: {
+        type: [Number],
+        required: true,
+      },
+    },
+
+    seatsRequested: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    fare: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    status: {
+      type: String,
+      enum: ["pending", "accepted", "rejected", "cancelled"],
+      default: "pending",
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model("RideRequest", rideRequestSchema);
