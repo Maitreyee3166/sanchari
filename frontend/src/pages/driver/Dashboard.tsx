@@ -41,6 +41,7 @@ import {
   setTotalSeats,
   updateAvailabilityThunk,
 } from "../../store/slice/driver.slice";
+import { toast } from "sonner";
 
 interface Ride {
   id: string;
@@ -158,7 +159,7 @@ const StatCard = ({
 );
 
 const Dashboard = () => {
-  // const [isOnline, setIsOnline] = useState(true);
+  
   const [rides] = useState<Ride[]>(initialRides);
 
   const upcomingRides = rides.filter((ride) => ride.status === "Upcoming");
@@ -208,7 +209,7 @@ const Dashboard = () => {
       position.coords.latitude,
     ];
 
-    await dispatch(
+    const response = await dispatch(
       updateAvailabilityThunk({
         coordinates,
         totalSeats,
@@ -216,10 +217,14 @@ const Dashboard = () => {
       })
     ).unwrap();
 
-    dispatch(handleCloseDialog());
-
+    if(response.success) {
+      dispatch(handleCloseDialog());
+      toast.success(response.message)
+    }
+    
   } catch (error) {
     console.error("Failed to go online:", error);
+    // toast.error(error.message)
   }
 };
 
@@ -334,6 +339,7 @@ const Dashboard = () => {
                     checked={isOnline}
                     onChange={handleOnlineChange}
                     color="success"
+                          
                   />
                 }
                 label={

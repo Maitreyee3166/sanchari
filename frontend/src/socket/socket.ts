@@ -1,7 +1,7 @@
 import { io } from "socket.io-client";
 import Cookie from "js-cookie";
 
-export const socket = io("http://localhost:6899", {
+export const socket = io("http://localhost:3007", {
   autoConnect: false,
   auth: (callback) => {
     callback({

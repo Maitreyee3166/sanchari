@@ -43,8 +43,7 @@ const router = express.Router();
  *         description: Internal server error
  */
 
-router.get("/all", DriverController.allDrivers);
-
+router.get("/all",  authCheck, DriverController.allDrivers);
 
 /**
  * @swagger
@@ -130,7 +129,7 @@ router.get(
 
 router.post(
   "/verify/:userId",
-  authCheck,
+  // authCheck,
   DriverController.verifyDriverApplication
 );
 

@@ -58,7 +58,7 @@ class UserController {
         id,
         { $set: { isActive: !user.isActive } },
         { new: true, runValidators: true }
-      );
+      ).select("-password -refreshToken");
 
       return res.status(httpStatusCode.OK).json({
         success: true,

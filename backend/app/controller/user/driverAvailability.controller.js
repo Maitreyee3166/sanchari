@@ -13,7 +13,7 @@ async updateAvailability(req, res) {
       !mongoose.Types.ObjectId.isValid(req.user.id)
     ) {
       return res.status(401).json({
-        status: false,
+        success: false,
         message: "Unauthorized driver.",
       });
     }
@@ -25,7 +25,7 @@ async updateAvailability(req, res) {
     // 2. Validate availability
     if (typeof isAvailable !== "boolean") {
       return res.status(400).json({
-        status: false,
+        success: false,
         message: "Valid availability status is required.",
       });
     }
@@ -47,7 +47,7 @@ async updateAvailability(req, res) {
 
       if (activeBooking) {
         return res.status(400).json({
-          status: false,
+          success: false,
           message: "You cannot go offline during an active ride.",
         });
       }
@@ -57,7 +57,7 @@ async updateAvailability(req, res) {
       }
 
       return res.status(httpStatusCode.OK).json({
-        status: true,
+        success: true,
         message: "You are now offline.",
       });
     }
@@ -81,7 +81,7 @@ async updateAvailability(req, res) {
       coordinates[1] > 90
     ) {
       return res.status(400).json({
-        status: false,
+        success: false,
         message: "Valid driver coordinates are required.",
       });
     }
@@ -91,7 +91,7 @@ async updateAvailability(req, res) {
 
     if (!Number.isInteger(seats) || seats < 1) {
       return res.status(400).json({
-        status: false,
+        success: false,
         message: "Valid total seats are required.",
       });
     }
@@ -129,7 +129,7 @@ async updateAvailability(req, res) {
     );
 
     return res.status(httpStatusCode.OK).json({
-      status: true,
+      success: true,
       message: activeBooking
         ? "Driver location updated. You have an active ride."
         : "You are now available for ride requests.",
@@ -140,7 +140,7 @@ async updateAvailability(req, res) {
     console.error("Driver availability error:", error);
 
     return res.status(httpStatusCode.SERVER_ERROR).json({
-      status: false,
+      success: false,
       message: "Failed to update driver availability.",
     });
   }

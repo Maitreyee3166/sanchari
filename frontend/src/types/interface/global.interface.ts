@@ -10,6 +10,15 @@ export interface ApiErrorResponse {
   errors?: unknown;
 }
 
+export interface Pagination {
+  totalUsers: number;
+  page: number;
+  totalPages: number;
+  limit: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
 export interface DynamicInputProps {
   name: string;
   label: string;

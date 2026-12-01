@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const rideSchema = new mongoose.Schema(
@@ -65,7 +64,7 @@ const rideSchema = new mongoose.Schema(
   {
     timestamps: true,
     versionKey: false,
-  }
+  },
 );
 
 module.exports = mongoose.model("Ride", rideSchema);

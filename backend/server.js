@@ -49,11 +49,26 @@ app.set("io", io);
 // Authenticate every socket connection
 io.use(socketAuth);
 
+// io.on("connection", (socket) => {
+//   console.log("Socket connected:", socket.user.id);
+
+//   // Join the user's personal room
+//   socket.join(`user:${socket.user.id}`);
+
+//   socket.on("disconnect", () => {
+//     console.log("Socket disconnected:", socket.user.id);
+//   });
+// });
+
 io.on("connection", (socket) => {
   console.log("Socket connected:", socket.user.id);
 
-  // Join the user's personal room
-  socket.join(`user:${socket.user.id}`);
+  const room = `user:${socket.user.id}`;
+
+  socket.join(room);
+
+  console.log("Joined room:", room);
+  console.log("Socket rooms:", [...socket.rooms]);
 
   socket.on("disconnect", () => {
     console.log("Socket disconnected:", socket.user.id);

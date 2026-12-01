@@ -11,6 +11,7 @@ import { useAppDispatch } from "../../hooks/useRedux";
 import { handleOpenDriverDialog } from "../../store/slice/auth.slice";
 import DriverApplicationDialog from "../../components/auth/DriverApplicationDialog";
 
+
 const BecomeDriver = () => {
   const dispatch = useAppDispatch();
 

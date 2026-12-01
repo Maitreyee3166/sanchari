@@ -23,3 +23,14 @@ export const userRideBookingfns = async (payload: BookingRequestPayload) => {
     return error?.response?.data;
   }
 };
+
+
+export const getUserRideBookingfns = async () => {
+  try {
+    const response = await api.post(`${endpoint.user.bookingRide}`, );
+    return response.data;
+  } catch (error: any) {
+    console.error(error?.response?.data || error.message);
+    return error?.response?.data;
+  }
+};

@@ -8,8 +8,15 @@ import {
 
 import { Bell } from "lucide-react";
 import ProfileDropdown from "../../components/ProfileDropdown";
+import { useAppDispatch, useAppSelector } from "../../hooks/useRedux";
 
 const Header = () => {
+
+  //  const dispatch = useAppDispatch();
+  //   const { notifications, unreadCount } = useAppSelector(
+  //   (state) => state.notification
+  // );
+  
   return (
     <AppBar
       position="fixed"

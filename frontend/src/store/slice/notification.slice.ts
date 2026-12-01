@@ -1,10 +1,13 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { Notification, NotificationState } from "../../types/interface/notification.interface";
-
+import type {
+  Notification,
+  NotificationState,
+} from "../../types/interface/notification.interface";
 
 const initialState: NotificationState = {
   notifications: [],
   unreadCount: 0,
+  isDropdownOpen: false,
 };
 
 const notificationSlice = createSlice({
@@ -12,13 +15,22 @@ const notificationSlice = createSlice({
   initialState,
   reducers: {
     addNotification: (state, action: PayloadAction<Notification>) => {
-      state.notifications.unshift(action.payload);
-      state.unreadCount += 1;
+      const exists = state.notifications.some(
+        (item) => item.id === action.payload.id,
+      );
+
+      if (!exists) {
+        state.notifications.unshift(action.payload);
+
+        if (!action.payload.read) {
+          state.unreadCount += 1;
+        }
+      }
     },
 
     markAsRead: (state, action: PayloadAction<string>) => {
       const notification = state.notifications.find(
-        (item) => item.id === action.payload
+        (item) => item.id === action.payload,
       );
 
       if (notification && !notification.read) {
@@ -27,6 +39,14 @@ const notificationSlice = createSlice({
       }
     },
 
+    toggleNotificationDropdown: (state) => {
+  state.isDropdownOpen = !state.isDropdownOpen;
+},
+
+closeNotificationDropdown: (state) => {
+  state.isDropdownOpen = false;
+},
+
     clearNotifications: (state) => {
       state.notifications = [];
       state.unreadCount = 0;
@@ -34,10 +54,12 @@ const notificationSlice = createSlice({
   },
 });
 
-export const {
-  addNotification,
+export const { addNotification,
   markAsRead,
   clearNotifications,
-} = notificationSlice.actions;
+  toggleNotificationDropdown,
+  closeNotificationDropdown,
+ } =
+  notificationSlice.actions;
 
 export default notificationSlice.reducer;

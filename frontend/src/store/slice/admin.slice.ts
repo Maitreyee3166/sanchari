@@ -1,7 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type {
   ApplicationApprovePayload,
-  UserState,
 } from "../../types/interface/user/user.interface";
 
 import {
@@ -12,8 +11,11 @@ import {
   getAdminUserListfns,
   statusUpdateUserfns,
 } from "../../api/api-function/admin.function";
+import type { DriverApplicationResponse, DriverApplicationReviewResponse, getDriverResponse, getUserResponse, userStatusUpdateResponse } from "../../types/interface/admin/adminSliceResponse.interface";
+import type { ApiErrorResponse } from "../../types/interface/global.interface";
+import type { AdminState } from "../../types/interface/admin/admin.interface";
 
-const initialState: UserState = {
+const initialState: AdminState = {
   isLoading: false,
   isError: null,
   adminUsers: [],
@@ -34,7 +36,11 @@ const initialState: UserState = {
   rejectionReason: "",
 };
 
-export const getAdminUsersThunk = createAsyncThunk(
+export const getAdminUsersThunk = createAsyncThunk<
+getUserResponse,
+{ page: number; limit: number },
+{ rejectValue: ApiErrorResponse }
+>(
   "admin/user-list",
   async (params: { page: number; limit: number }, { rejectWithValue }) => {
     const response = await getAdminUserListfns(params);
@@ -47,7 +53,11 @@ export const getAdminUsersThunk = createAsyncThunk(
   },
 );
 
-export const getAdminDriversThunk = createAsyncThunk(
+export const getAdminDriversThunk = createAsyncThunk<
+getDriverResponse,
+{page: number; limit: number},
+{ rejectValue: ApiErrorResponse }
+>(
   "admin/driver-list",
   async (params: { page: number; limit: number }, { rejectWithValue }) => {
     const response = await getAdminDriverListfns(params);
@@ -60,7 +70,11 @@ export const getAdminDriversThunk = createAsyncThunk(
   },
 );
 
-export const getUserStatusThunk = createAsyncThunk(
+export const getUserStatusThunk = createAsyncThunk<
+userStatusUpdateResponse,
+string,
+{ rejectValue: ApiErrorResponse }
+>(
   "admin/user-status",
   async (id: string, { rejectWithValue }) => {
     const response = await statusUpdateUserfns(id);
@@ -86,7 +100,11 @@ export const deleteUserThunk = createAsyncThunk(
   },
 );
 
-export const getDriverApplicationByIdThunk = createAsyncThunk(
+export const getDriverApplicationByIdThunk = createAsyncThunk<
+DriverApplicationResponse,
+string,
+{ rejectValue: ApiErrorResponse }
+>(
   "admin/getDriverApplicationById",
   async (userId: string, { rejectWithValue }) => {
     const response = await getAdminAppliedUserListfns(userId);
@@ -101,7 +119,11 @@ export const getDriverApplicationByIdThunk = createAsyncThunk(
   },
 );
 
-export const reviewDriverApplicationThunk = createAsyncThunk(
+export const reviewDriverApplicationThunk = createAsyncThunk<
+DriverApplicationReviewResponse,
+{ userId: string } & ApplicationApprovePayload,
+{ rejectValue: ApiErrorResponse }
+>(
   "admin/reviewDriverApplication",
   async (
     { userId, ...payload }: { userId: string } & ApplicationApprovePayload,
@@ -227,36 +249,33 @@ const adminSlice = createSlice({
       })
 
       .addCase(reviewDriverApplicationThunk.fulfilled, (state, action) => {
-  state.isLoading = false;
-  state.isError = null;
+        state.isLoading = false;
+        state.isError = null;
 
-  const application = action.payload.data;
-  const user = application.user;
-  const userId = application.userId;
+        const application = action.payload.data;
+        const user = application.user;
+        const userId = application.userId;
 
-  state.adminDrivers = state.adminDrivers.map((driver) =>
-    driver._id === userId
-      ? {
-          ...driver,
-          ...user,
-          application: {
-            ...driver.application,
-            ...application,
-          },
-        }
-      : driver,
-  );
+        state.adminDrivers = state.adminDrivers.map((driver) =>
+          driver._id === userId
+            ? {
+                ...driver,
+                ...user,
+                application: {
+                  ...driver.application,
+                  ...application,
+                },
+              }
+            : driver,
+        );
 
-  state.isApplicationDialogOpen = false;
-  state.selectedDriver = null;
-})
+        state.isApplicationDialogOpen = false;
+        state.selectedDriver = null;
+      })
 
       .addCase(reviewDriverApplicationThunk.rejected, (state, action) => {
         state.isLoading = false;
         state.isError = action?.payload?.message as string;
-        // state.errorMessage =
-        //   (action.payload as { message?: string })?.message ||
-        //   "Failed to review driver application";
       });
   },
 });

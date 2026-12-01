@@ -28,6 +28,8 @@ import Profile from "../pages/driver/Profile";
 import SafetyCenter from "../pages/driver/SafetyCenter";
 import DriverComplaints from "../pages/driver/DriverComplaints";
 import AuthenticationProtect from "../components/auth/AuthenticationProtect";
+import AdminProtect from "../components/admin/AdminProtect";
+import DriverProtect from "../components/driver/DriverProtect";
 
 const routes = createBrowserRouter([
   // {
@@ -90,47 +92,53 @@ const routes = createBrowserRouter([
     children: [
       {
         path: "",
-        element: <AdminWrapper />,
+        element: <AdminProtect />,
         children: [
           {
-            path: "dashboard",
-            element: <AdminDashboard />,
-          },
-          {
-            path: "users",
-            element: <Users />,
-          },
-          {
-            path: "drivers",
-            element: <Drivers />,
-          },
-          {
-            path: "rides",
-            element: <Rides />,
-          },
-          {
-            path: "reviews",
-            element: <Reviews />,
-          },
-          {
-            path: "payments",
-            element: <Payments />,
-          },
-          {
-            path: "safety-and-complaints",
-            element: <SafetyAndComplaints />,
-          },
-          {
-            path: "bookings",
-            element: <Bookings />,
-          },
-          {
-            path: "reports-and-analytics",
-            element: <ReportsAnalytics />,
-          },
-          {
-            path: "settings",
-            element: <Settings />,
+            path: "",
+            element: <AdminWrapper />,
+            children: [
+              {
+                path: "dashboard",
+                element: <AdminDashboard />,
+              },
+              {
+                path: "users",
+                element: <Users />,
+              },
+              {
+                path: "drivers",
+                element: <Drivers />,
+              },
+              {
+                path: "rides",
+                element: <Rides />,
+              },
+              {
+                path: "reviews",
+                element: <Reviews />,
+              },
+              {
+                path: "payments",
+                element: <Payments />,
+              },
+              {
+                path: "safety-and-complaints",
+                element: <SafetyAndComplaints />,
+              },
+              {
+                path: "bookings",
+                element: <Bookings />,
+              },
+              {
+                path: "reports-and-analytics",
+                element: <ReportsAnalytics />,
+              },
+              {
+                path: "settings",
+                element: <Settings />,
+              },
+            ],
           },
         ],
       },
@@ -142,51 +150,57 @@ const routes = createBrowserRouter([
     children: [
       {
         path: "",
-        element: <DriverWrapper />,
+        element: <DriverProtect />,
         children: [
           {
-            path: "dashboard",
-            element: <DriverDashboard />,
-          },
-          {
-            path: "ride-requests",
-            element: <RideRequests />,
-          },
-          {
-            path: "my-rides",
-            element: <MyRides />,
-          },
-          {
-            path: "earnings",
-            element: <Earnings />,
-          },
-          {
-            path: "reviews",
-            element: <DriverReviews />,
-          },
-          {
-            path: "payments",
-            element: <Payments />,
-          },
-          {
-            path: "safetyandcomplaints",
-            element: <SafetyAndComplaints />,
-          },
-          {
-            path: "profile",
-            element: <Profile />,
-          },
-          {
-            path: "safety-center",
-            element: <SafetyCenter />,
-          },
-          {
-            path: "complaints",
-            element: <DriverComplaints />,
+            path: "",
+            element: <DriverWrapper />,
+            children: [
+              {
+                path: "dashboard",
+                element: <DriverDashboard />,
+              },
+              {
+                path: "ride-requests",
+                element: <RideRequests />,
+              },
+              {
+                path: "my-rides",
+                element: <MyRides />,
+              },
+              {
+                path: "earnings",
+                element: <Earnings />,
+              },
+              {
+                path: "reviews",
+                element: <DriverReviews />,
+              },
+              {
+                path: "payments",
+                element: <Payments />,
+              },
+              {
+                path: "safetyandcomplaints",
+                element: <SafetyAndComplaints />,
+              },
+              {
+                path: "profile",
+                element: <Profile />,
+              },
+              {
+                path: "safety-center",
+                element: <SafetyCenter />,
+              },
+              {
+                path: "complaints",
+                element: <DriverComplaints />,
+              },
+            ],
           },
         ],
-      }
-    ]
+      },
+    ],
   },
   {
     path: "*",

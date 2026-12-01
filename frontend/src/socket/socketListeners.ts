@@ -3,6 +3,7 @@ import { socket } from "./socket";
 
 const notificationEvents = [
   "rideRequestReceived",
+  "rideRequestSent", 
   "newPassengerJoinedRequest",
   "rideRequestAccepted",
   "rideRequestRejected",
@@ -16,24 +17,62 @@ type NotificationDispatch = (
 export const registerSocketListeners = (
   dispatch: NotificationDispatch
 ) => {
-  // Prevent duplicate listeners
   removeSocketListeners();
 
+  socket.on("connect", () => {
+  console.log("Socket connected:", socket.connected);
+  console.log("Socket ID:", socket.id);
+});
+
+socket.on("connect_error", (error) => {
+  console.error("Socket connection error:", error.message);
+});
+
+  console.log("Socket connected:", socket.connected);
+  console.log("Socket ID:", socket.id);
+
+  // notificationEvents.forEach((event) => {
+  //   socket.on(event, (data) => {
+  //     dispatch(
+  //       addNotification({
+  //         id: data.id || `${event}-${Date.now()}`,
+  //         title: data.title || "Ride notification",
+  //         message: data.message || "You have a new notification",
+  //         type: event,
+  //         rideRequestId: data.rideRequestId,
+  //         driverId: data.driverId,
+  //         passengerId: data.passengerId,
+  //         rideId: data.rideId,
+  //         createdAt: new Date().toISOString(),
+  //         read: false,
+  //       })
+  //     );
+  //   });
+  // });
+
   notificationEvents.forEach((event) => {
-    socket.on(event, (data) => {
-      dispatch(
-        addNotification({
-          id: data.id || `${event}-${Date.now()}`,
-          title: data.title || "Ride notification",
-          message: data.message || "You have a new notification",
-          type: event,
-          createdAt: new Date().toISOString(),
-          read: false,
-        })
-      );
-    });
+  socket.on(event, (data) => {
+    console.log("🔔 EVENT RECEIVED:", event);
+    console.log("Notification data:", data);
+
+    dispatch(
+      addNotification({
+        id: data.id || `${event}-${Date.now()}`,
+        title: data.title || "Ride notification",
+        message: data.message || "You have a new notification",
+        type: event,
+        rideRequestId: data.rideRequestId,
+        driverId: data.driverId,
+        passengerId: data.passengerId,
+        rideId: data.rideId,
+        createdAt: new Date().toISOString(),
+        read: false,
+      })
+    );
   });
+});
 };
+
 
 export const removeSocketListeners = () => {
   notificationEvents.forEach((event) => {

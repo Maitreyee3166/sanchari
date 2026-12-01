@@ -189,11 +189,10 @@ router.post(
 
 router.post("/requests", authCheck, rideRequestController.createRideRequest);
 
-
 /**
  * @swagger
- * /api/ride/accept-request:
- *   post:
+ * /api/ride/accept-request/{rideRequestId}:
+ *   patch:
  *     summary: Accept a passenger ride request
  *     description: >
  *       Driver accepts a pending ride request.
@@ -205,7 +204,13 @@ router.post("/requests", authCheck, rideRequestController.createRideRequest);
  *       - Ride Request
  *     security:
  *       - bearerAuth: []
- *
+ *     parameters:
+ *       - in: path
+ *         name: rideRequestId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Ride RequestId application ID
  *     requestBody:
  *       required: true
  *       content:
@@ -236,8 +241,8 @@ router.post("/requests", authCheck, rideRequestController.createRideRequest);
  *         description: Internal server error
  */
 
-router.post(
-  "/accept-request",
+router.patch(
+  "/accept-request/:rideRequestId",
   authCheck,
   rideRequestController.acceptRideRequest
 );
@@ -245,8 +250,8 @@ router.post(
 
 /**
  * @swagger
- * /api/ride/reject-request:
- *   post:
+ * /api/ride/reject-request/{rideRequestId}:
+ *   patch:
  *     summary: Reject a passenger ride request
  *     description: >
  *       Driver rejects a pending ride request.
@@ -255,7 +260,13 @@ router.post(
  *       - Ride Request
  *     security:
  *       - bearerAuth: []
- *
+ *     parameters:
+ *       - in: path
+ *         name: rideRequestId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Ride RequestId application ID
  *     requestBody:
  *       required: true
  *       content:
@@ -283,12 +294,11 @@ router.post(
  *         description: Internal server error
  */
 
-router.post(
-  "/reject-request",
+router.patch(
+  "/reject-request/:rideRequestId",
   authCheck,
   rideRequestController.rejectRideRequest
 );
-
 
 
 /**
@@ -315,7 +325,6 @@ router.get(
   authCheck,
   rideRequestController.getMyBookings
 );
-
 
 
 /**

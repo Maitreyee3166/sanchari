@@ -1,16 +1,9 @@
 import {
   MapPin,
   Users,
-  Car,
-  CircleCheck,
-  Clock3,
-  CalendarDays,
   ShieldCheck,
-  Star,
   ArrowRight,
-  MapPinned,
   IndianRupee,
-  Dot,
   CarFront,
 } from "lucide-react";
 import type { NearbyDriver } from "../../types/interface/user/ride.interface";
@@ -27,9 +20,18 @@ export interface NearbyDriversCardProps {
 }
 
 const NearbyDriverCard: React.FC<NearbyDriversCardProps> = ({ driver }) => {
+  
   const dispatch = useAppDispatch();
 
-  const { searchPayload } = useAppSelector((state) => state.ride);
+  const { searchPayload, rideRequestStatuses } = useAppSelector(
+    (state) => state.ride,
+  );
+
+  const requestStatus = rideRequestStatuses.find(
+    (item) => item.driverId === driver.driver?._id && item.rideId === null,
+  );
+
+  console.log("requestStatus in driver card", requestStatus);
 
   const formatTime = (time: string) =>
     new Date(time).toLocaleTimeString("en-IN", {
@@ -207,20 +209,15 @@ const NearbyDriverCard: React.FC<NearbyDriversCardProps> = ({ driver }) => {
               </div>
 
               {/* Bottom Action */}
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3 sm:flex-nowrap">           
-
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3 sm:flex-nowrap">
                 <button
                   onClick={() => dispatch(openDriverDetailsDialog(driver))}
                   className="flex shrink-0 items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
-                
                 >
-                  
                   View Driver
                   <ArrowRight size={17} />
                 </button>
 
-                {/* <RideDetailsDialog /> */}
-                {/* Book Ride button */}
                 <button
                   onClick={() =>
                     dispatch(
@@ -230,33 +227,24 @@ const NearbyDriverCard: React.FC<NearbyDriversCardProps> = ({ driver }) => {
                       }),
                     )
                   }
-                  className="flex shrink-0 items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
-                
+                  disabled={requestStatus?.status === "pending"}
+                  className={`flex shrink-0 items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition ${
+                    requestStatus?.status === "pending"
+                      ? "cursor-not-allowed bg-slate-400"
+                      : "bg-emerald-600 hover:bg-emerald-700"
+                  }`}
                 >
                   <CarFront size={17} />
-                  Book Ride
+                  {requestStatus?.status === "pending"
+                    ? "Request Sent"
+                    : "Book Ride"}
                 </button>
-                
               </div>
             </div>
-            {/* ))} */}
           </div>
-          {/* ) : ( */}
-          {/* <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center">
-            <MapPinned size={40} className="mx-auto text-slate-300" />
-
-            <h3 className="mt-4 text-lg font-bold text-slate-800">
-              No nearby drivers
-            </h3>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Try searching for another pickup location.
-            </p>
-          </div> */}
-          {/* )} */}
         </div>
         <DriverDetailsDialog />
-         <RideDetailsDialog />
+        <RideDetailsDialog />
       </section>
     </>
   );

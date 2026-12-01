@@ -51,6 +51,10 @@ const rideRequestSchema = new mongoose.Schema(
       },
     },
 
+    departureTime: {
+      type: Date,
+      required: true,
+    },
     seatsRequested: {
       type: Number,
       required: true,
@@ -65,11 +69,13 @@ const rideRequestSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["pending", "accepted", "rejected", "cancelled"],
+      enum: ["pending", "accepted", "rejected", "cancelled", "completed"],
       default: "pending",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
+
+rideRequestSchema.index({ pickupLocation: "2dsphere" });
 
 module.exports = mongoose.model("RideRequest", rideRequestSchema);

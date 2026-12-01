@@ -23,9 +23,13 @@ export const endpoint = {
   },
   user: {
     search: "/api/ride/search",
-    bookingRequest: "/api/ride/requests"
+    bookingRequest: "/api/ride/requests",
+    bookingRide: "/api/ride/my-bookings"
   },
   driver: {
-    isAvailable: "/api/drivers/availability"
+    isAvailable: "/api/drivers/availability",
+    rideRequests: "/api/drivers/ride-requests",
+    acceptRequest: "/api/ride/accept-request",
+    rejectRequest: "/api/ride/reject-request"
   }
 };

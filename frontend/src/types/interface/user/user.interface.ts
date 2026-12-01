@@ -17,21 +17,26 @@ export interface Driver {
   _id: string;
   name: string;
   email: string;
-  image: string;
   phone: string;
+  image: string;
+  cloudinaryId?: string;
   role: string;
   isVerified: boolean;
   isActive: boolean;
   isDelete: boolean;
+  createdAt: string;
+  updatedAt: string;
   application: {
     _id: string;
     userId: string;
     licenseNumber: string;
     licenseImage: string;
+    licenseImagecloudinaryId?: string;
     vehicleType: string;
     vehicleNumber: string;
     vehicleModel: string;
     vehicleImage: string;
+    vehicleModelcloudinaryId?: string;
     status: string;
     rejectionReason: string;
     createdAt: string;
@@ -39,25 +44,35 @@ export interface Driver {
   };
 }
 
-export interface UserState {
-  isLoading: boolean;
-  isError: string | null;
-  adminUsers: User[];
-  adminDrivers: Driver[];
-  dialog: {
-    userDialog: boolean;
-    isLoading: boolean;
-    isError: string | null;
-  };
-  pagination: {
-    totalUsers: number;
-    totalPages: number;
-    page: number;
-    limit: number;
-  };
-  isApplicationDialogOpen: boolean;
-  selectedDriver: Driver | null;
+export interface DriverApplication {
+  _id: string;
+  userId: string;
+  licenseNumber: string;
+  licenseImage: string;
+  licenseImagecloudinaryId?: string;
+  vehicleType: string;
+  vehicleNumber: string;
+  vehicleModel: string;
+  vehicleImage: string;
+  vehicleModelcloudinaryId?: string;
+  status: string;
   rejectionReason: string;
+  createdAt: string;
+  updatedAt: string;
+  user: {
+    _id: string;
+    name: string;
+    email: string;
+    phone: string;
+    image: string;
+    cloudinaryId?: string;
+    role: string;
+    isVerified: boolean;
+    isActive: boolean;
+    isDelete: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
 }
 
 export interface UserRowProps {
@@ -68,9 +83,7 @@ export interface DriverRowProps {
   driver: Driver;
 }
 
-
 export interface ApplicationApprovePayload {
   status: "approved" | "rejected";
   rejectionReason?: string;
 }
-

@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const driverAvailabilityController = require("../../controller/user/driverAvailability.controller");
+const rideRequestController = require("../../controller/user/rideRequest.controller");
 const authCheck = require("../../middleware/authCheck");
 
 
@@ -66,5 +67,28 @@ router.patch(
   authCheck,
   driverAvailabilityController.updateAvailability
 );
+
+
+/**
+ * @swagger
+ * /api/drivers/ride-requests:
+ *   get:
+ *     summary: Get pending ride requests for driver
+ *     description: Fetches pending ride requests for the authenticated driver using aggregation.
+ *     tags:
+ *       - Driver
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Ride requests fetched successfully.
+ *       401:
+ *         description: Unauthorized.
+ *       500:
+ *         description: Internal server error.
+ */
+
+router.get("/ride-requests", authCheck, rideRequestController.getDriverRideRequests);
+
 
 module.exports = router;

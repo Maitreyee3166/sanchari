@@ -1,4 +1,4 @@
-import { CalendarDays, Locate, MapPin, Search, Users } from "lucide-react";
+import { CalendarDays, MapPin, Search, Users } from "lucide-react";
 
 import rideBg from "../../assets/bgimg.png";
 
@@ -14,7 +14,7 @@ import {
 import type { RideSearchPayload } from "../../types/interface/user/ride.interface";
 import { toast } from "sonner";
 import { geocodeLocation } from "../../services/helper/geocodeLocation";
-import { handleUseCurrentLocation } from "../../services/helper/getCurrentLocation";
+import BookingCard from "../../components/user/BookingCard";
 
 const Ride = () => {
   const dispatch = useAppDispatch();
@@ -329,6 +329,10 @@ const Ride = () => {
           </div>
         </div>
       )}
+
+       {/* <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
+                    <BookingCard />
+                  </div> */}
 
       <BecomeDriver />
 

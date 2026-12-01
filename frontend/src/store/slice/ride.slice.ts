@@ -13,40 +13,6 @@ import {
 } from "../../api/api-function/ride.function";
 import type { BookingRequestPayload } from "../../types/interface/user/booking.interface";
 
-// const initialState: RideState = {
-//   searchPayload: {
-//     pickupAddress: "",
-//     dropAddress: "",
-//     pickupCoordinates: [0, 0],
-//     dropCoordinates: [0, 0],
-//     departureTime: "",
-//     startTime: "",
-//     endTime: "",
-//     vehicleType: "any",
-//     seatsRequired: 1,
-//     totalFare: 0,
-//   },
-
-//   searchResults: {
-//     matchingRides: [],
-//     nearbyDrivers: [],
-//   },
-
-//   counts: null,
-//   searchCriteria: null,
-//   isLoading: false,
-//   isError: null,
-
-//   rideDialog: {
-//     open: false,
-//     rideType: null,
-//     selectedRide: null,
-//     dialogState: "DETAILS",
-//   seatsRequested: 1,
-//   isSubmitting: false,
-//   },
-// };
-
 const initialState: RideState = {
   searchPayload: {
     pickupAddress: "",
@@ -59,6 +25,7 @@ const initialState: RideState = {
     vehicleType: "any",
     seatsRequired: 1,
     totalFare: 0,
+    totalDiscountedFare: 0,
   },
 
   searchResults: {
@@ -84,6 +51,8 @@ const initialState: RideState = {
     isSubmitting: false,
     bookingError: null,
   },
+
+  rideRequestStatuses: [],
 };
 
 export const userRideSearchThunk = createAsyncThunk(
@@ -210,10 +179,24 @@ const rideSlice = createSlice({
         state.isError = null;
       })
       .addCase(userRideBookingThunk.fulfilled, (state, action) => {
-        console.log("Ride Booking function fulfilled", action.payload);
-
         state.isLoading = false;
         state.isError = null;
+
+        const { driverId, rideId } = action.meta.arg;
+        const request = action.payload.data;
+
+        state.rideRequestStatuses = [
+          ...state.rideRequestStatuses.filter(
+            (item) =>
+              !(item.driverId === driverId && item.rideId === (rideId || null)),
+          ),
+          {
+            requestId: request._id,
+            driverId,
+            rideId: rideId || null,
+            status: "pending",
+          },
+        ];
       })
       .addCase(userRideBookingThunk.rejected, (state, action) => {
         console.log("Ride Booking function reject", action);

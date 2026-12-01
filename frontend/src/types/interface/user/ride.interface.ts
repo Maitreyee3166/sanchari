@@ -1,4 +1,4 @@
-//
+
 export interface RideSearchPayload {
   pickupCoordinates: [number, number];
   dropCoordinates: [number, number];
@@ -129,42 +129,26 @@ export interface RideSearchResponse {
   counts: {
     matchingRides: number;
     nearbyDrivers: number;
-    routeMates: number;
+    // routeMates: number;
     total: number;
   };
   searchCriteria: RideSearchCriteria;
 }
 
-//
-// export interface RideState {
-//   searchPayload: RideSearchPayload & {
-//     pickupAddress: string;
-//     dropAddress: string;
-//     totalFare: number;
-//   };
 
-//   rideDialog: {
-//     open: boolean;
-//     rideType: "booked" | "new" | null;
-//     selectedRide: any | null;
-//     dialogState: "DETAILS" | "BOOKING";
-//   seatsRequested: number;
-//   isSubmitting: boolean;
-//   };
-
-//   searchResults: RideSearchResponse["data"];
-//   counts: RideSearchResponse["counts"] | null;
-//   searchCriteria: RideSearchCriteria | null;
-//   isLoading: boolean;
-//   isError: string | null;
-
-// }
+export interface RideRequestStatus {
+  requestId: string;
+  driverId: string;
+  rideId: string | null;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+}
 
 export interface RideState {
   searchPayload: RideSearchPayload & {
     pickupAddress: string;
     dropAddress: string;
     totalFare: number;
+    totalDiscountedFare?: number;
   };
 
   driverDetailsDialog: {
@@ -173,11 +157,11 @@ export interface RideState {
   };
 
   rideDialog: {
-    open: false;
+    open: boolean;
     selectedRide: any | null;
-    rideType: null;
-    seatsRequested: 1;
-    isSubmitting: false;
+    rideType: any | null;
+    seatsRequested: number;
+    isSubmitting: boolean;
     bookingError: null;
   };
 
@@ -186,4 +170,22 @@ export interface RideState {
   searchCriteria: RideSearchCriteria | null;
   isLoading: boolean;
   isError: string | null;
+  rideRequestStatuses: RideRequestStatus[];
+  
+}
+
+export interface RideRequest {
+  _id: string;
+  passengerId: string;
+  driverId: string;
+  rideId: string | null;
+  pickupLocation: RideLocation;
+  dropLocation: RideLocation;
+  departureTime: string;
+  seatsRequested: number;
+  fare: number;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+  createdAt: string;
+  updatedAt: string;
+  
 }
