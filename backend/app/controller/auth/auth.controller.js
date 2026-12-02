@@ -1,7 +1,7 @@
 const User = require("../../models/user");
 const httpStatusCode = require("../../utils/httpStatusCode");
 const sendEmail = require("../../utils/sendEmail");
-const OTPModel = require("../../models/otp");
+const crypto = require("crypto");
 
 const {
   createAccessToken,
@@ -10,6 +10,7 @@ const {
 
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const redis = require("../../config/redis");
 
 class UserController {
 
@@ -62,84 +63,86 @@ class UserController {
       });
     }
   }
-
+  
   async verifyEmail(req, res) {
-    try {
-      const { email, otp } = req.body;
+  try {
+    const { email, otp } = req.body;
 
-      if (!email || !otp) {
-        return res.status(400).json({
-          success: false,
-          message: "All field required",
-        });
-      }
-
-      const existUser = await User.findOne({ email });
-
-      if (!existUser) {
-        return res.status(404).json({
-          success: false,
-          message: "Email does not exist",
-        });
-      }
-
-      if (existUser.isVerified) {
-        return res.status(400).json({
-          success: false,
-          message: "Email already verified",
-        });
-      }
-
-      const emailVerification = await OTPModel.findOne({
-        userId: existUser._id,
-        otp,
-      });
-
-      if (!emailVerification) {
-        if (!existUser.isVerified) {
-          await sendEmail(req, existUser);
-          return res.status(400).json({
-            success: false,
-            message: "Invalid OTP, Send new OTP",
-          });
-        }
-
-        return res.status(400).json({
-          success: false,
-          message: "Invalid OTP",
-        });
-      }
-
-      const currentTime = new Date();
-
-      const expirationTime = new Date(
-        emailVerification.createdAt.getTime() + 15 * 60 * 1000,
-      );
-
-      if (currentTime > expirationTime) {
-        await sendEmail(req, existUser);
-        return res.status(400).json({
-          success: false,
-          message: "Invalid OTP, Send new OTP",
-        });
-      }
-
-      existUser.isVerified = true;
-      await existUser.save();
-
-      await OTPModel.deleteMany({ userId: existUser._id });
-
-      return res.status(200).json({
-        success: true,
-        message: "Email verified successfully",
-      });
-    } catch (error) {
-      res.status(httpStatusCode.SERVER_ERROR).json({
+    if (!email || !otp) {
+      return res.status(400).json({
         success: false,
-        message: "Unable to verify email, please try again later",
+        message: "Email and OTP are required",
       });
     }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Find user
+    const user = await User.findOne({
+      email: normalizedEmail,
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Check already verified
+    if (user.isVerified) {
+      return res.status(400).json({
+        success: false,
+        message: "Email already verified",
+      });
+    }
+
+    // Get OTP from Upstash
+    const key = `email:otp:${normalizedEmail}`;
+    const storedOTP = await redis.get(key);
+
+    if (!storedOTP) {
+      return res.status(400).json({
+        success: false,
+        message: "OTP expired or not found",
+      });
+    }
+
+    // Hash entered OTP
+    const hashedOTP = crypto
+      .createHash("sha256")
+      .update(String(otp))
+      .digest("hex");
+
+    // Compare OTP
+    if (storedOTP !== hashedOTP) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid OTP",
+      });
+    }
+
+    // Mark email as verified
+    user.isVerified = true;
+    await user.save();
+
+    // Delete OTP from Upstash
+    await redis.del(key);
+
+    return res.status(200).json({
+      success: true,
+      message: "Email verified successfully. Your account is now active.",
+    });
+
+  } catch (error) {
+    console.error("Verify Email Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
+}
 
   async resendOTP(req, res) {
     try {
@@ -222,80 +225,91 @@ class UserController {
     }
   }
 
-  async resetPassword(req, res) {
-    try {
-      const { email, otp, newPassword, confirmPassword } = req.body;
+ async resetPassword(req, res) {
+  try {
+    const { email, otp, newPassword, confirmPassword } = req.body;
 
-      // Validate required fields
-      if (!email || !otp || !newPassword || !confirmPassword) {
-        return res.status(400).json({
-          success: false,
-          message: "All fields are required",
-        });
-      }
-
-      // Check password match
-      if (newPassword !== confirmPassword) {
-        return res.status(400).json({
-          success: false,
-          message: "Passwords do not match",
-        });
-      }
-
-      // Find user
-      const existUser = await User.findOne({
-        email: email.trim().toLowerCase(),
-      });
-
-      if (!existUser) {
-        return res.status(404).json({
-          success: false,
-          message: "User not found",
-        });
-      }
-
-      const emailVerification = await OTPModel.findOne({
-        userId: existUser._id,
-        otp,
-      });
-
-      if (!emailVerification) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid OTP",
-        });
-      }
-
-      if (emailVerification.expiry < Date.now()) {
-        return res.status(400).json({
-          success: false,
-          message: "OTP has expired",
-        });
-      }
-
-      // Hash new password
-      const salt = await bcrypt.genSalt(10);
-      const hashPassword = await bcrypt.hash(newPassword, salt);
-
-      // Update password
-      existUser.password = hashPassword;
-
-      const result = await existUser.save();
-
-      return res.status(httpStatusCode.OK).json({
-        success: true,
-        message: "Password reset successfully",
-        data: result,
-      });
-    } catch (error) {
-      console.error("Reset password error:", error);
-
-      return res.status(httpStatusCode.SERVER_ERROR).json({
+    // 1. Validate required fields
+    if (!email || !otp || !newPassword || !confirmPassword) {
+      return res.status(400).json({
         success: false,
-        message: "Unable to reset password. Please try again later",
+        message: "All fields are required",
       });
     }
+
+    // 2. Check password match
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Passwords do not match",
+      });
+    }
+
+    // 3. Normalize email
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // 4. Find user
+    const existUser = await User.findOne({
+      email: normalizedEmail,
+    });
+
+    if (!existUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // 5. Get OTP from Redis
+    const key = `email:otp:${normalizedEmail}`;
+    const storedOTP = await redis.get(key);
+
+    if (!storedOTP) {
+      return res.status(400).json({
+        success: false,
+        message: "OTP expired or not found",
+      });
+    }
+
+    // 6. Hash entered OTP
+    const hashedOTP = crypto
+      .createHash("sha256")
+      .update(String(otp))
+      .digest("hex");
+
+    // 7. Compare OTP
+    if (storedOTP !== hashedOTP) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid OTP",
+      });
+    }
+
+    // 8. Hash new password
+    const salt = await bcrypt.genSalt(10);
+    const hashPassword = await bcrypt.hash(newPassword, salt);
+
+    // 9. Update password
+    existUser.password = hashPassword;
+    await existUser.save();
+
+    // 10. Delete OTP after successful password reset
+    await redis.del(key);
+
+    return res.status(httpStatusCode.OK).json({
+      success: true,
+      message: "Password reset successfully",
+    });
+
+  } catch (error) {
+    console.error("Reset password error:", error);
+
+    return res.status(httpStatusCode.SERVER_ERROR).json({
+      success: false,
+      message: "Unable to reset password. Please try again later",
+    });
   }
+}
 
   async login(req, res) {
     try {

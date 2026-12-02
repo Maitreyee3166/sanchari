@@ -1,16 +1,15 @@
 const transporter = require("../config/emailconfig");
-const OtpModel = require("../models/otp");
+const { generateOTP, saveOTP } = require("./otp");
+
 
 const sendEmail = async (req, user) => {
-  // Generate a random 4-digit number
-  const otp = Math.floor(1000 + Math.random() * 9000);
 
-  // Save OTP in Database
-  const gg = await new OtpModel({ userId: user._id, otp: otp }).save();
-  //console.log('otp',gg);
+  // Generate OTP
+  const otp = generateOTP();
 
-  //  OTP Verification Link
-  //const otpVerificationLink = `${process.env.FRONTEND_HOST}/account/verify-email`;
+  // Save OTP in Upstash
+  await saveOTP(user.email, otp);
+
 
   await transporter.sendMail({
     from: process.env.EMAIL_FROM,
@@ -150,7 +149,7 @@ const sendEmail = async (req, user) => {
                       font-size: 13px;
                       color: #64748b;
                     ">
-                      Valid for 15 minutes
+                      Valid for 2 minutes
                     </p>
 
                   </td>
