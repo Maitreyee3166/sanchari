@@ -22,7 +22,6 @@ import DriverDashboard from "../pages/driver/Dashboard";
 import RideRequests from "../pages/driver/RideRequests";
 import MyRides from "../pages/driver/MyRides";
 import Earnings from "../pages/driver/Earnings";
-
 import DriverReviews from "../pages/driver/Reviews";
 import Profile from "../pages/driver/Profile";
 import SafetyCenter from "../pages/driver/SafetyCenter";
@@ -30,21 +29,10 @@ import DriverComplaints from "../pages/driver/DriverComplaints";
 import AuthenticationProtect from "../components/auth/AuthenticationProtect";
 import AdminProtect from "../components/admin/AdminProtect";
 import DriverProtect from "../components/driver/DriverProtect";
+import MyBookedRide from "../components/user/MyBookedRide";
+import DriverActiveRide from "../components/driver/DriverActiveRide";
 
 const routes = createBrowserRouter([
-  // {
-  //   element: <PublicRoute />,
-  //   children: [
-  //     {
-  //       path: "/login",
-  //       element: <Login />,
-  //     },
-  //     {
-  //       path: "/register",
-  //       element: <Register />,
-  //     },
-  //   ],
-  // },
 
   {
     path: "/",
@@ -71,10 +59,10 @@ const routes = createBrowserRouter([
         path: "/safety",
         element: <Safety />,
       },
-      // {
-      //   path: "/productById/:id",
-      //   element: <ProductById />,
-      // },
+      {
+        path: "/my-booked-ride",
+        element: <MyBookedRide />,
+      },
       // {
       //   path: "/cart",
       //   element: <Cart />,
@@ -196,6 +184,12 @@ const routes = createBrowserRouter([
                 path: "complaints",
                 element: <DriverComplaints />,
               },
+              {
+                path: "active-ride/:bookingId",
+                element: <DriverActiveRide />,
+              },
+
+              
             ],
           },
         ],

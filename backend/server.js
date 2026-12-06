@@ -35,6 +35,22 @@ const PORT = process.env.PORT || 6899;
 
 const server = http.createServer(app);
 
+const razorpay = require("./app/config/razorpay.js");
+
+async function testRazorpay() {
+  try {
+    const result = await razorpay.orders.all({
+      count: 1,
+    });
+
+    console.log("Razorpay API Connected Successfully!");
+  } catch (error) {
+    console.error("Razorpay Connection Failed:", error.message);
+  }
+}
+
+testRazorpay();
+
 const io = new Server(server, {
   cors: {
     origin: "http://localhost:5173",
@@ -60,6 +76,37 @@ io.use(socketAuth);
 //   });
 // });
 
+// io.on("connection", (socket) => {
+//   console.log("Socket connected:", socket.user.id);
+
+//   const room = `user:${socket.user.id}`;
+
+//   socket.join(room);
+
+//   console.log("Joined room:", room);
+//   console.log("Socket rooms:", [...socket.rooms]);
+
+//   socket.on("disconnect", () => {
+//     console.log("Socket disconnected:", socket.user.id);
+//   });
+// });
+
+// io.on("connection", (socket) => {
+//   console.log("Socket connected:", socket.user.id);
+//   console.log("User role:", socket.user.role);
+
+//   const room = `user:${socket.user.id}`;
+
+//   socket.join(room);
+
+//   console.log("Joined room:", room);
+
+//   socket.on("disconnect", () => {
+//     console.log("Socket disconnected:", socket.user.id);
+//   });
+// });
+
+
 io.on("connection", (socket) => {
   console.log("Socket connected:", socket.user.id);
 
@@ -68,7 +115,7 @@ io.on("connection", (socket) => {
   socket.join(room);
 
   console.log("Joined room:", room);
-  console.log("Socket rooms:", [...socket.rooms]);
+  console.log("All rooms:", [...socket.rooms]);
 
   socket.on("disconnect", () => {
     console.log("Socket disconnected:", socket.user.id);

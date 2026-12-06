@@ -612,6 +612,7 @@ const httpStatusCode = require("../../utils/httpStatusCode");
 const EARTH_RADIUS_KM = 6371;
 // const SEARCH_RADIUS_METERS = 10000;
 const SEARCH_RADIUS_METERS = 100000;
+
 const ONE_HOUR = 60 * 60 * 1000;
 
 const isValidCoordinates = (coordinates) => {
@@ -1006,7 +1007,7 @@ const journeyController = {
             },
             key: "pickupLocation",
             distanceField: "pickupDistance",
-            // maxDistance: SEARCH_RADIUS_METERS,
+            maxDistance: SEARCH_RADIUS_METERS,
             spherical: true,
             query: {
               driverId: { $ne: passengerId },
@@ -1383,7 +1384,7 @@ const journeyController = {
             },
             key: "currentLocation",
             distanceField: "distance",
-            // maxDistance: SEARCH_RADIUS_METERS,
+            maxDistance: SEARCH_RADIUS_METERS,
             spherical: true,
             query: {
               driverId: { $ne: passengerId },

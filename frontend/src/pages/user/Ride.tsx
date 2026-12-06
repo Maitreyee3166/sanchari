@@ -14,7 +14,11 @@ import {
 import type { RideSearchPayload } from "../../types/interface/user/ride.interface";
 import { toast } from "sonner";
 import { geocodeLocation } from "../../services/helper/geocodeLocation";
-import BookingCard from "../../components/user/BookingCard";
+import { useEffect } from "react";
+import { getUserBookedRideThunk } from "../../store/slice/booking.slice";
+import { socket } from "../../socket/socket";
+import { useNavigate } from "react-router-dom";
+
 
 const Ride = () => {
   const dispatch = useAppDispatch();
@@ -22,6 +26,33 @@ const Ride = () => {
   const { searchPayload, searchCriteria } = useAppSelector(
     (state) => state.ride,
   );
+
+  const { driverLocation, myBookings } = useAppSelector(
+  (state) => state.booking
+);
+
+console.log("Booking details:", myBookings);
+console.log("Driver live location:", driverLocation);
+
+const navigate = useNavigate();
+
+// useEffect(() => {
+//   const handleRideAccepted = async () => {
+//     console.log("Driver accepted the ride");
+
+//     const result = await dispatch(getUserBookedRideThunk());
+
+//     if (getUserBookedRideThunk.fulfilled.match(result)) {
+//       navigate("/my-booked-ride");
+//     }
+//   };
+
+//   socket.on("rideRequestAccepted", handleRideAccepted);
+
+//   return () => {
+//     socket.off("rideRequestAccepted", handleRideAccepted);
+//   };
+// }, [dispatch, navigate]);
 
   const handleSearch = async () => {
     try {

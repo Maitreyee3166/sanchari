@@ -1,24 +1,57 @@
 import { Clock3, MapPinned } from "lucide-react";
-import { useAppSelector } from "../../hooks/useRedux";
+import { useAppDispatch, useAppSelector } from "../../hooks/useRedux";
 
 import NearbyDriverCard from "./NearbyDriverCard";
 import RideCard from "./RideCard";
 import BookingCard from "./BookingCard";
 import BookingMap from "./BookingMap";
 import { useEffect, useState } from "react";
+import { getUserBookedRideThunk } from "../../store/slice/driver.slice";
+import { socket } from "../../socket/socket";
+import { useNavigate } from "react-router-dom";
 
 const RideResult = () => {
-  const { 
-    // ride
-    searchResults
+  const dispatch = useAppDispatch();
 
-   } = useAppSelector((state) => state.ride);
+  const {
+    // ride
+    searchResults,
+  } = useAppSelector((state) => state.ride);
 
   const { bookingRequests, isBookingActive } = useAppSelector(
-    (state) => state.driver
+    (state) => state.driver,
   );
 
-  console.log("bookingRequests", bookingRequests);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    console.log("Listening for ride acceptance...");
+    console.log("Socket connected:", socket.connected);
+
+    const handleRideAccepted = async (data: any) => {
+      console.log("Driver accepted the ride:", data);
+
+      try {
+        const result = await dispatch(getUserBookedRideThunk());
+
+        if (getUserBookedRideThunk.fulfilled.match(result)) {
+          console.log("Booking details fetched successfully");
+
+          navigate("/my-booked-ride");
+        } else {
+          console.log("Failed to fetch booking details:", result);
+        }
+      } catch (error) {
+        console.error("Booking fetch error:", error);
+      }
+    };
+
+    socket.on("rideRequestAccepted", handleRideAccepted);
+
+    return () => {
+      socket.off("rideRequestAccepted", handleRideAccepted);
+    };
+  }, [dispatch, navigate]);
 
   const [passengerCoordinates, setPassengerCoordinates] = useState<
     [number, number] | null
@@ -93,9 +126,6 @@ const RideResult = () => {
                   Find someone travelling your way.
                 </p>
               </div>
-
-          
-            
             </div>
 
             {/* Ride Cards */}
@@ -114,14 +144,13 @@ const RideResult = () => {
           </section>
 
           <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          
             {searchResults.matchingRides.length > 0 ? (
               <>
                 <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="text-2xl font-black text-slate-900">
-                        Nearby rides 
+                        Nearby rides
                       </h2>
 
                       <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
@@ -147,25 +176,26 @@ const RideResult = () => {
                     <RideCard key={ride._id} ride={ride} />
                   ))}
                 </div>
-              </> 
-            ) :  <>
-              <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center">
-            <MapPinned size={40} className="mx-auto text-slate-300" />
+              </>
+            ) : (
+              <>
+                <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center">
+                  <MapPinned size={40} className="mx-auto text-slate-300" />
 
-            <h3 className="mt-4 text-lg font-bold text-slate-800">
-              No matching rides found in your Route.
-            </h3>
+                  <h3 className="mt-4 text-lg font-bold text-slate-800">
+                    No matching rides found in your Route.
+                  </h3>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Try searching for another pickup location.
-            </p>
-          </div>
-              </>}
+                  <p className="mt-1 text-sm text-slate-500">
+                    Try searching for another pickup location.
+                  </p>
+                </div>
+              </>
+            )}
           </section>
 
           {/* Nearby Drivers */}
           <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          
             {searchResults.nearbyDrivers.length > 0 ? (
               <>
                 <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -198,20 +228,22 @@ const RideResult = () => {
                     <NearbyDriverCard key={driver._id} driver={driver} />
                   ))}
                 </div>
-              </> 
-            ) :  <>
-              <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center">
-            <MapPinned size={40} className="mx-auto text-slate-300" />
+              </>
+            ) : (
+              <>
+                <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center">
+                  <MapPinned size={40} className="mx-auto text-slate-300" />
 
-            <h3 className="mt-4 text-lg font-bold text-slate-800">
-              No nearby drivers
-            </h3>
+                  <h3 className="mt-4 text-lg font-bold text-slate-800">
+                    No nearby drivers
+                  </h3>
 
-            <p className="mt-1 text-sm text-slate-500">
-              Try searching for another pickup location.
-            </p>
-          </div>
-              </>}
+                  <p className="mt-1 text-sm text-slate-500">
+                    Try searching for another pickup location.
+                  </p>
+                </div>
+              </>
+            )}
           </section>
         </>
       )}

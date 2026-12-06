@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 
 import {
   Box,
@@ -6,7 +6,6 @@ import {
   Button,
   TextField,
   InputAdornment,
-  Chip,
   Avatar,
   Paper,
   Divider,
@@ -23,15 +22,12 @@ import {
   CalendarDays,
   Clock,
   Users,
-  IndianRupee,
   ArrowRight,
   Navigation,
   Star,
   Route,
   CheckCircle2,
   SlidersHorizontal,
-  CarFront,
-  X,
   CircleX,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../../hooks/useRedux";
@@ -41,6 +37,7 @@ import {
   driverRideRequestThunk,
 } from "../../store/slice/driver.slice";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 const RideRequests = () => {
   const dispatch = useAppDispatch();
@@ -49,7 +46,10 @@ const RideRequests = () => {
     (state) => state.driver,
   );
   
-console.log("pickupLocation", pickupAddress);
+  const navigate = useNavigate()
+
+console.log("rideRequests", rideRequests);
+
 
   useEffect(() => {
     const response = dispatch(driverRideRequestThunk()).unwrap();
@@ -679,6 +679,30 @@ console.log("pickupLocation", pickupAddress);
               </Box> */}
 
               <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                {/* View Location Button */}
+{ride.status === "accepted" && (
+  <Button
+    variant="contained"
+    onClick={() =>
+      navigate(`/driver/active-ride/${ride.booking?._id}`)
+    }
+    startIcon={<MapPin size={17} />}
+    sx={{
+      borderRadius: 2,
+      bgcolor: "#2563eb",
+      color: "#fff",
+      textTransform: "none",
+      fontWeight: 700,
+      boxShadow: "none",
+      "&:hover": {
+        bgcolor: "#1d4ed8",
+        boxShadow: "none",
+      },
+    }}
+  >
+    View Location
+  </Button>
+)}
                 {/* Accept Button */}
                 <Button
                   variant="contained"
@@ -707,7 +731,7 @@ console.log("pickupLocation", pickupAddress);
                     <CircularProgress size={18} color="inherit" />
                   ) : ride.status === "accepted" ? (
                     <>
-                      Accepted <CheckCircle2 size={17} className="ms-2" />
+                       Accepted <CheckCircle2 size={17} className="ms-2" />
                     </>
                   ) : (
                     <>

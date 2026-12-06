@@ -8,6 +8,7 @@ const RouteRoutes = require("./ride/route.routes");
 const driverRoutes = require("./ride/driverAvailability.routes");
 const admindriverRoutes = require("./admin/driver.route")
 const adminuserRoutes = require("./admin/user.route")
+const paymentRoutes = require("./payment/payment.route");
 
 const router = express.Router();
 
@@ -25,5 +26,7 @@ router.use("/drivers", driverRoutes);
 router.use("/admin/driver", admindriverRoutes);
 
 router.use("/admin/user", adminuserRoutes);
+
+router.use("/payment", paymentRoutes);
 
 module.exports = router;

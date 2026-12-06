@@ -91,4 +91,81 @@ router.patch(
 router.get("/ride-requests", authCheck, rideRequestController.getDriverRideRequests);
 
 
+/**
+ * @swagger
+ * /api/drivers/active-ride/{bookingId}:
+ *   get:
+ *     summary: Get driver's active ride details
+ *     tags: [Driver]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Active ride fetched successfully
+ *       404:
+ *         description: Active ride not found
+ */
+router.get(
+  "/active-ride/:bookingId",
+  authCheck,
+  driverAvailabilityController.getDriverActiveRide
+);
+
+
+
+/**
+ * @swagger
+ * /api/drivers/complete-ride/{bookingId}:
+ *   patch:
+ *     summary: Complete driver ride and notify passengers
+ *     description: >
+ *       Allows an authenticated driver to complete a ride.
+ *       Updates the ride status to completed, marks all confirmed
+ *       bookings as trip completed, sets their payment status to
+ *       pending, and sends Socket.IO notifications to all passengers
+ *       so they can proceed with payment.
+ *       Booking status remains confirmed until payment is successful.
+ *
+ *     tags:
+ *       - Driver
+ *
+ *     security:
+ *       - cookieAuth: []
+ *
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         description: Booking ID associated with the ride.
+ *         schema:
+ *           type: string
+ *           example: "674abc123456789012345678"
+ *
+ *     responses:
+ *       200:
+ *         description: Ride completed and passengers notified successfully.
+ *       400:
+ *         description: Invalid ID or ride cannot be completed.
+ *       401:
+ *         description: Unauthorized. Authentication required.
+ *       404:
+ *         description: Booking not found or driver is not authorized.
+ *       500:
+ *         description: Internal server error.
+ */
+
+router.patch(
+  "/complete-ride/:bookingId",
+  authCheck,
+  // authorizeRoles("driver"),
+  driverAvailabilityController.completeDriverRide
+);
+
+
 module.exports = router;

@@ -5,15 +5,23 @@ import {
   logoutUserThunk,
 } from "../../store/slice/auth.slice";
 import AuthDialog from "../../components/auth/AuthDialog";
-import { Button } from "@mui/material";
+import { Badge, Button, IconButton } from "@mui/material";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
+import ProfileDropdown from "../../components/ProfileDropdown";
+import { Bell } from "lucide-react";
+import NotificationDropdown from "../../components/NotificationDropdown";
+import { toggleNotificationDropdown } from "../../store/slice/notification.slice";
 
 const Navbar = () => {
   const dispatch = useAppDispatch();
 
   const { isAuthenticate, role } = useAppSelector((state) => state.auth);
   console.log("Isauth", role, isAuthenticate);
+
+  const { unreadCount, isDropdownOpen } = useAppSelector(
+    (state) => state.notification,
+  )
 
   const logout = async () => {
     const refreshToken = Cookies.get("refreshToken");
@@ -70,6 +78,19 @@ const Navbar = () => {
 
       {/* Buttons */}
       <div className="flex items-center gap-2">
+        <IconButton
+            onClick={() => dispatch(toggleNotificationDropdown())}
+            sx={{ color: "#fff" }}
+          >
+            <Badge 
+            badgeContent={unreadCount} 
+            color="error">
+              <Bell size={21} />
+            </Badge>
+          </IconButton>
+
+{isDropdownOpen && <NotificationDropdown />}
+
         {/* <button
           type="button"
           className="cursor-pointer rounded-xl bg-slate-900 px-4 py-2.5 text-xl text-white shadow-md transition hover:bg-emerald-900"
@@ -79,22 +100,23 @@ const Navbar = () => {
         </button> */}
 
         {isAuthenticate ? (
-          <Button
-            onClick={logout}
-            sx={{
-              color: "primary.contrastText",
-              textTransform: "none",
-              border: "1px solid",
-              fontSize: "18px",
-              padding: "6px 16px",
-              borderColor: "rgba(255,255,255,0.5)",
-              "&:hover": {
-                backgroundColor: "primary.dark",
-              },
-            }}
-          >
-            Logout
-          </Button>
+          // <Button
+          //   onClick={logout}
+          //   sx={{
+          //     color: "primary.contrastText",
+          //     textTransform: "none",
+          //     border: "1px solid",
+          //     fontSize: "18px",
+          //     padding: "6px 16px",
+          //     borderColor: "rgba(255,255,255,0.5)",
+          //     "&:hover": {
+          //       backgroundColor: "primary.dark",
+          //     },
+          //   }}
+          // >
+          //   Logout
+          // </Button>
+          <ProfileDropdown />
         ) : (
           <Button
             onClick={() => dispatch(handleOpenAuthDialog())}
@@ -118,12 +140,12 @@ const Navbar = () => {
         )}
 
         <AuthDialog />
-        <NavLink
+        {/* <NavLink
           to="/ride"
           className="mr-2 cursor-pointer rounded-xl bg-slate-900 px-4 py-2.5 text-xl text-white shadow-md transition hover:bg-emerald-900 sm:mr-8"
         >
           <button>Book Ride</button>
-        </NavLink>
+        </NavLink> */}
       </div>
     </nav>
   );

@@ -138,29 +138,57 @@ export const resetPasswordUserThunk = createAsyncThunk<
   },
 );
 
+// export const loginUserThunk = createAsyncThunk<
+//   LoginResponse,
+//   LoginPayload,
+//   { rejectValue: ApiErrorResponse }
+// >("auth/login", async (payload, { dispatch, rejectWithValue }) => {
+//   console.log("data coming in authSlice", payload);
+
+//   const response = await loginfns(payload);
+
+//   console.log("response in auth slice", response);
+
+//   if (response?.success) {
+//     // Register notification listeners
+//     registerSocketListeners(dispatch);
+
+//     // Connect socket after successful login
+//     socket.connect();
+
+//     return response;
+//   }
+
+//   return rejectWithValue(response);
+// });
+
+
 export const loginUserThunk = createAsyncThunk<
   LoginResponse,
   LoginPayload,
   { rejectValue: ApiErrorResponse }
->("auth/login", async (payload, { dispatch, rejectWithValue }) => {
-  console.log("data coming in authSlice", payload);
+>(
+  "auth/login",
+  async (payload, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await loginfns(payload);
 
-  const response = await loginfns(payload);
+      if (response?.success) {
+        registerSocketListeners(dispatch);
 
-  console.log("response in auth slice", response);
+        if (!socket.connected) {
+          socket.connect();
+        }
 
-  if (response?.success) {
-    // Register notification listeners
-    registerSocketListeners(dispatch);
+        return response;
+      }
 
-    // Connect socket after successful login
-    socket.connect();
-
-    return response;
+      return rejectWithValue(response);
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data);
+    }
   }
-
-  return rejectWithValue(response);
-});
+);
 
 export const logoutUserThunk = createAsyncThunk<
   ApiResponse,

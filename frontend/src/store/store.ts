@@ -5,7 +5,8 @@ import rideReducer from "./slice/ride.slice";
 import adminReducer from "./slice/admin.slice";
 import driverReducer from "./slice/driver.slice"
 import bookingReducer from "./slice/booking.slice";
-import notificationReducer from "./slice/notification.slice"
+import notificationReducer from "./slice/notification.slice";
+import paymentReducer from "./slice/payment.slice"
 
 const store = configureStore({
     reducer : {
@@ -16,6 +17,7 @@ const store = configureStore({
         driver: driverReducer,
         booking: bookingReducer,
         notification: notificationReducer,
+        payment: paymentReducer
     }
 })
 

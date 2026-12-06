@@ -26,7 +26,19 @@ export interface DriverRideRequest {
   distance: number;
   status: "pending" | "accepted" | "rejected" | "cancelled";
   createdAt: string;
+  booking: DriverBooking | null;
 
+}
+
+export interface DriverBooking {
+  _id: string;
+  rideId: string;
+  rideRequestId: string;
+  passengerId: string;
+  seatsBooked: number;
+  fare: number;
+  bookingStatus: "confirmed" | "cancelled" | "completed";
+  confirmedAt: string;
 }
 
 export interface SearchLocation {
@@ -51,6 +63,15 @@ export interface DriverState {
   isBookingActive: boolean;
   pickupAddress: SearchLocation | null;
   dropAddress: SearchLocation | null;
+  driverCoordinates: [number, number] | null;
+
+   // Active ride
+  activeRide: ActiveRide | null;
+  activeRideLoading: boolean;
+  activeRideError: string | null;
+
+  // driverCoordinates: [number, number] | null;
+roadRoutes: Record<string, [number, number][]>;
 }
 
 
@@ -58,4 +79,20 @@ export interface UpdateAvailabilityPayload {
   coordinates?: number[];
   totalSeats?: number;
   isAvailable: boolean;
+}
+
+export interface ActiveRide {
+  _id: string;
+  driverId: string;
+  status: "scheduled" | "ongoing" | "completed" | "cancelled";
+  pickupLocation: RideRequestLocation;
+  dropLocation: RideRequestLocation;
+  passengers: {
+    bookingId: string;
+    passenger: RideRequestPassenger;
+    pickupLocation: RideRequestLocation;
+    dropLocation: RideRequestLocation;
+    seatsBooked: number;
+    fare: number;
+  }[];
 }

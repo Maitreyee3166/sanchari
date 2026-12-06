@@ -27,7 +27,7 @@ export const userRideBookingfns = async (payload: BookingRequestPayload) => {
 
 export const getUserRideBookingfns = async () => {
   try {
-    const response = await api.post(`${endpoint.user.bookingRide}`, );
+    const response = await api.get(`${endpoint.user.bookingRide}`, );
     return response.data;
   } catch (error: any) {
     console.error(error?.response?.data || error.message);

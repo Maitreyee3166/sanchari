@@ -72,6 +72,12 @@ const rideRequestSchema = new mongoose.Schema(
       enum: ["pending", "accepted", "rejected", "cancelled", "completed"],
       default: "pending",
     },
+
+    expiresAt: {
+  type: Date,
+  required: true,
+},
+
   },
   { timestamps: true },
 );

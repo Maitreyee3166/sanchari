@@ -71,21 +71,40 @@ const ProfileDropdown = () => {
         <Avatar sx={{ bgcolor: "#dbeafe", color: "#172554", mr: 2 }}>
           <UserRound size={21} />
         </Avatar>
-        {role === "admin" ? (<>
-        <Box sx={{ display: { sm: "block" } }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>Admin</Typography>
-          <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
-            Administrator
-          </Typography>
-        </Box></>) : (<>
-        <Box sx={{ display: { sm: "block" } }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>
-            Driver
-          </Typography>
-          <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
-            Verified Driver
-          </Typography>
-        </Box></>)}
+        {role === "admin" ? (
+  <>
+    <Box sx={{ display: { sm: "block" } }}>
+      <Typography sx={{ fontWeight: 600, fontSize: 14 }}>
+        Admin
+      </Typography>
+      <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
+        Administrator
+      </Typography>
+    </Box>
+  </>
+) : role === "driver" ? (
+  <>
+    <Box sx={{ display: { sm: "block" } }}>
+      <Typography sx={{ fontWeight: 600, fontSize: 14 }}>
+        Driver
+      </Typography>
+      <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
+        Verified Driver
+      </Typography>
+    </Box>
+  </>
+) : (
+  <>
+    <Box sx={{ display: { sm: "block" } }}>
+      <Typography sx={{ fontWeight: 600, fontSize: 14 }}>
+        User
+      </Typography>
+      <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
+        Passenger
+      </Typography>
+    </Box>
+  </>
+)}
       </Box>
 
       <Menu

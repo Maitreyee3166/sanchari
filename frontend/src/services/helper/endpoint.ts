@@ -30,6 +30,19 @@ export const endpoint = {
     isAvailable: "/api/drivers/availability",
     rideRequests: "/api/drivers/ride-requests",
     acceptRequest: "/api/ride/accept-request",
-    rejectRequest: "/api/ride/reject-request"
+    rejectRequest: "/api/ride/reject-request",
+    activeRide: "/api/drivers/active-ride",
+    completedRide: "/api/drivers/complete-ride"
+  },
+  payment: {
+    user: {
+      orderCreate: "/api/payment/create-order",
+      paymentVerify: "/api/payment/verify",
+      paymentHistory: "/api/payment/passenger/history"
+
+    },
+    driver: {
+      driverHistory: "/api/payment/driver/history"
+    }
   }
 };

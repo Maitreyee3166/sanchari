@@ -7,8 +7,7 @@ import type { ResetPasswordPayload } from "../../types/interface/reset-password.
 import api from "../api";
 import Cookie from "js-cookie";
 import type { DriverApplicationPayload } from "../../types/interface/driverInput.interface";
-import { socket } from "../../socket/socket";
-import { registerSocketListeners } from "../../socket/socketListeners";
+
 
 export const registerfns = async (data: SignupPayload) => {
   try {

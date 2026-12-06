@@ -576,9 +576,60 @@ class rideRequestController {
         fare: totalFare,
         status: "pending",
         departureTime: new Date(departureTime),
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
       });
 
       // 8. Socket.IO notification
+      // const io = req.app.get("io");
+
+      // const notification = {
+      //   id: rideRequest._id.toString(),
+      //   title: rideId ? "New Passenger Request" : "New Ride Request",
+      //   message: rideId
+      //     ? "A passenger wants to join your existing ride."
+      //     : "A passenger has requested a new ride.",
+      //   rideRequestId: rideRequest._id.toString(),
+      //   passengerId: passengerId.toString(),
+      //   driverId: driverId.toString(),
+      //   rideId: rideId ? rideId.toString() : null,
+      //   fare: totalFare,
+      //   seatsRequested,
+      //   createdAt: new Date(),
+      // };
+
+      // if (io) {
+      //   console.log(
+      //     "Driver room exists:",
+      //     io.sockets.adapter.rooms.has(`user:${driverId}`),
+      //   );
+
+      //   console.log(
+      //     "Passenger room exists:",
+      //     io.sockets.adapter.rooms.has(`user:${passengerId}`),
+      //   );
+
+      //   io.to(`user:${driverId}`).emit("rideRequestReceived", notification);
+      //   console.log("Driver notification emitted");
+
+      //   io.to(`user:${passengerId}`).emit("rideRequestSent", {
+      //     ...notification,
+      //     title: "Ride Request Sent",
+      //     message:
+      //       "Your ride request has been sent. Waiting for driver approval.",
+      //   });
+
+      //   console.log("Passenger notification emitted");
+
+      //   if (rideId) {
+      //     existingPassengers.forEach((existingPassengerId) => {
+      //       io.to(`user:${existingPassengerId}`).emit(
+      //         "newPassengerJoinedRequest",
+      //         notification,
+      //       );
+      //     });
+      //   }
+      // }
+
       const io = req.app.get("io");
 
       const notification = {
@@ -593,39 +644,28 @@ class rideRequestController {
         rideId: rideId ? rideId.toString() : null,
         fare: totalFare,
         seatsRequested,
-        createdAt: new Date(),
+        createdAt: new Date().toISOString(),
       };
 
       if (io) {
-        console.log(
-          "Driver room exists:",
-          io.sockets.adapter.rooms.has(`user:${driverId}`),
+        // Notify driver
+        io.to(`user:${driverId.toString()}`).emit(
+          "rideRequestReceived",
+          notification,
         );
 
-        console.log(
-          "Passenger room exists:",
-          io.sockets.adapter.rooms.has(`user:${passengerId}`),
-        );
-
-        io.to(`user:${driverId}`).emit("rideRequestReceived", notification);
         console.log("Driver notification emitted");
 
-        io.to(`user:${passengerId}`).emit("rideRequestSent", {
-          ...notification,
-          title: "Ride Request Sent",
-          message:
-            "Your ride request has been sent. Waiting for driver approval.",
-        });
-
-        console.log("Passenger notification emitted");
-
-        if (rideId) {
+        // Notify existing passengers only when someone joins an existing ride
+        if (rideId && existingPassengers.length > 0) {
           existingPassengers.forEach((existingPassengerId) => {
-            io.to(`user:${existingPassengerId}`).emit(
+            io.to(`user:${existingPassengerId.toString()}`).emit(
               "newPassengerJoinedRequest",
               notification,
             );
           });
+
+          console.log("Existing passengers notified");
         }
       }
 
@@ -644,79 +684,238 @@ class rideRequestController {
     }
   }
 
-  async getDriverRideRequests(req, res) {
-    try {
-      const driverId = new mongoose.Types.ObjectId(req.user.id);
+  // async getDriverRideRequests(req, res) {
+  //   try {
+  //     const driverId = new mongoose.Types.ObjectId(req.user.id);
 
-      const rideRequests = await RideRequest.aggregate([
-        {
-          $match: {
-            driverId,
-            status: { $in: ["pending", "accepted"] },
-          },
-        },
-        {
-          $lookup: {
-            from: "users",
-            localField: "passengerId",
-            foreignField: "_id",
-            as: "passenger",
-          },
-        },
-        {
-          $unwind: "$passenger",
-        },
-        {
-          $project: {
-            _id: 1,
-            driverId: 1,
-            rideId: 1,
-            pickupLocation: 1,
-            dropLocation: 1,
-            seatsRequested: 1,
-            fare: 1,
-            status: 1,
-            createdAt: 1,
+  //     const rideRequests = await RideRequest.aggregate([
+  //       {
+  //         $match: {
+  //           driverId,
+  //           status: { $in: ["pending", "accepted"] },
+  //         },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: "users",
+  //           localField: "passengerId",
+  //           foreignField: "_id",
+  //           as: "passenger",
+  //         },
+  //       },
+  //       {
+  //         $unwind: "$passenger",
+  //       },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           driverId: 1,
+  //           rideId: 1,
+  //           pickupLocation: 1,
+  //           dropLocation: 1,
+  //           seatsRequested: 1,
+  //           fare: 1,
+  //           status: 1,
+  //           createdAt: 1,
 
-            passenger: {
-              _id: "$passenger._id",
-              name: "$passenger.name",
-              email: "$passenger.email",
-              phone: "$passenger.phone",
-              image: "$passenger.image",
+  //           passenger: {
+  //             _id: "$passenger._id",
+  //             name: "$passenger.name",
+  //             email: "$passenger.email",
+  //             phone: "$passenger.phone",
+  //             image: "$passenger.image",
+  //           },
+  //         },
+  //       },
+  //       {
+  //         $sort: {
+  //           createdAt: -1,
+  //         },
+  //       },
+  //     ]);
+
+  //     const rideRequestsResponse = rideRequests.map((ride) => ({
+  //       ...ride,
+  //       distance: calculateDistance(
+  //         ride.pickupLocation.coordinates,
+  //         ride.dropLocation.coordinates,
+  //       ),
+  //     }));
+
+  //     return res.status(200).json({
+  //       success: true,
+  //       message: "Driver ride requests fetched successfully.",
+  //       count: rideRequestsResponse.length,
+  //       data: rideRequestsResponse,
+  //     });
+  //   } catch (error) {
+  //     console.error("Get Driver Ride Requests Error:", error);
+
+  //     return res.status(500).json({
+  //       success: false,
+  //       message: "Failed to fetch ride requests.",
+  //     });
+  //   }
+  // }
+
+
+async getDriverRideRequests(req, res) {
+  try {
+    const driverId = new mongoose.Types.ObjectId(req.user.id);
+
+   const rideRequests = await RideRequest.aggregate([
+      // 1. Get pending and accepted requests
+      {
+        $match: {
+          driverId,
+          status: { $in: ["pending", "accepted"] },
+        },
+      },
+
+      // 2. Get passenger details
+      {
+        $lookup: {
+          from: "users",
+          localField: "passengerId",
+          foreignField: "_id",
+          as: "passenger",
+        },
+      },
+      {
+        $unwind: "$passenger",
+      },
+
+      // 3. Get associated booking
+      {
+        $lookup: {
+          from: "bookings",
+          let: {
+            requestId: "$_id",
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$rideRequestId", "$$requestId"],
+                },
+                bookingStatus: {
+                  $in: ["confirmed", "completed"],
+                },
+              },
             },
+            {
+              $project: {
+                _id: 1,
+                rideId: 1,
+                rideRequestId: 1,
+                passengerId: 1,
+                seatsBooked: 1,
+                fare: 1,
+                bookingStatus: 1,
+                paymentStatus: 1,
+                confirmedAt: 1,
+              },
+            },
+          ],
+          as: "booking",
+        },
+      },
+
+      // 4. Get payment for the booking
+      {
+        $lookup: {
+          from: "payments",
+          let: {
+            bookingId: { $arrayElemAt: ["$booking._id", 0] },
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$bookingId", "$$bookingId"],
+                },
+                paymentStatus: "paid",
+              },
+            },
+          ],
+          as: "successfulPayment",
+        },
+      },
+
+      // 5. Exclude requests with successful payment
+      {
+        $match: {
+          "successfulPayment.0": { $exists: false },
+        },
+      },
+
+      // 6. Convert booking array to object or null
+      {
+        $unwind: {
+          path: "$booking",
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // 7. Response fields
+      {
+        $project: {
+          _id: 1,
+          driverId: 1,
+          rideId: 1,
+          pickupLocation: 1,
+          dropLocation: 1,
+          seatsRequested: 1,
+          fare: 1,
+          status: 1,
+          createdAt: 1,
+
+          booking: {
+            $ifNull: ["$booking", null],
+          },
+
+          passenger: {
+            _id: "$passenger._id",
+            name: "$passenger.name",
+            email: "$passenger.email",
+            phone: "$passenger.phone",
+            image: "$passenger.image",
           },
         },
-        {
-          $sort: {
-            createdAt: -1,
-          },
+      },
+
+      // 8. Latest requests first
+      {
+        $sort: {
+          createdAt: -1,
         },
-      ]);
+      },
+    ]);
 
-      const rideRequestsResponse = rideRequests.map((ride) => ({
-        ...ride,
-        distance: calculateDistance(
-          ride.pickupLocation.coordinates,
-          ride.dropLocation.coordinates,
-        ),
-      }));
+    const rideRequestsResponse = rideRequests.map((ride) => ({
+      ...ride,
+      distance: calculateDistance(
+        ride.pickupLocation.coordinates,
+        ride.dropLocation.coordinates,
+      ),
+    }));
 
-      return res.status(200).json({
-        success: true,
-        message: "Driver ride requests fetched successfully.",
-        count: rideRequestsResponse.length,
-        data: rideRequestsResponse,
-      });
-    } catch (error) {
-      console.error("Get Driver Ride Requests Error:", error);
+    return res.status(200).json({
+      success: true,
+      message: "Driver ride requests fetched successfully.",
+      count: rideRequestsResponse.length,
+      data: rideRequestsResponse,
+    });
+  } catch (error) {
+    console.error("Get Driver Ride Requests Error:", error);
 
-      return res.status(500).json({
-        success: false,
-        message: "Failed to fetch ride requests.",
-      });
-    }
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch ride requests.",
+    });
   }
+}
+
 
   async acceptRideRequest(req, res) {
     const session = await mongoose.startSession();
@@ -738,16 +937,19 @@ class rideRequestController {
       let existingPassengers = [];
 
       await session.withTransaction(async () => {
-        // 1. Find pending request belonging to this driver
+        // 1. Find pending request that has not expired
         const rideRequest = await RideRequest.findOne({
           _id: rideRequestId,
           driverId,
           status: "pending",
+          expiresAt: { $gt: new Date() },
         }).session(session);
 
         if (!rideRequest) {
-          const error = new Error("You have rejected the ride");
-          error.status = 404;
+          const error = new Error(
+            "Ride request has expired or is no longer available.",
+          );
+          error.status = 400;
           throw error;
         }
 
@@ -763,27 +965,25 @@ class rideRequestController {
           throw error;
         }
 
-        // 3. Check whether driver already has an active ride
+        // 3. Check active ride
         const activeRide = await Ride.findOne({
           driverId,
           status: { $in: ["scheduled", "ongoing"] },
         }).session(session);
 
-        // If an active ride exists, request must belong to that ride
-        if (activeRide) {
-          if (
-            !rideRequest.rideId ||
-            activeRide._id.toString() !== rideRequest.rideId.toString()
-          ) {
-            const error = new Error(
-              "You already have an active ride. Complete it before accepting another ride.",
-            );
-            error.status = 409;
-            throw error;
-          }
+        if (
+          activeRide &&
+          (!rideRequest.rideId ||
+            activeRide._id.toString() !== rideRequest.rideId.toString())
+        ) {
+          const error = new Error(
+            "You already have an active ride. Complete it before accepting another ride.",
+          );
+          error.status = 409;
+          throw error;
         }
 
-        // 4. Check whether this is a new or existing ride
+        // 4. Existing ride or new ride
         if (rideRequest.rideId) {
           // EXISTING RIDE
           const ride = await Ride.findOne({
@@ -813,7 +1013,7 @@ class rideRequestController {
             throw error;
           }
 
-          // Get existing passengers before adding new passenger
+          // Get existing passengers
           const oldBookings = await Booking.find({
             rideId: ride._id,
             bookingStatus: "confirmed",
@@ -825,7 +1025,7 @@ class rideRequestController {
             ...new Set(oldBookings.map((item) => item.passengerId.toString())),
           ];
 
-          // Atomically update available seats
+          // Update available seats atomically
           const updatedRide = await Ride.findOneAndUpdate(
             {
               _id: ride._id,
@@ -853,7 +1053,6 @@ class rideRequestController {
           acceptedRide = updatedRide;
         } else {
           // NEW RIDE
-          // Active ride was already checked above
 
           if (availability.totalSeats < rideRequest.seatsRequested) {
             const error = new Error("Not enough seats available.");
@@ -879,11 +1078,11 @@ class rideRequestController {
 
           acceptedRide = newRide;
 
-          // Attach newly created Ride to request
+          // Attach ride to request
           rideRequest.rideId = newRide._id;
         }
 
-        // 5. Create Booking
+        // 5. Create booking
         const [newBooking] = await Booking.create(
           [
             {
@@ -901,52 +1100,46 @@ class rideRequestController {
 
         booking = newBooking;
 
-        // 6. Update request status
+        // 6. Update ride request status
         rideRequest.status = "accepted";
+
         await rideRequest.save({ session });
 
         acceptedRequest = rideRequest;
       });
 
-      // 7. Socket.IO notifications (after transaction commits)
       const io = req.app.get("io");
 
       if (io) {
+        // Check passenger room
+        const passengerRoom = `user:${acceptedRequest.passengerId.toString()}`;
+
+        console.log("Expected passenger room:", passengerRoom);
+
+        console.log(
+          "Passenger room exists:",
+          io.sockets.adapter.rooms.has(passengerRoom),
+        );
+        const passengerId = acceptedRequest.passengerId.toString();
+
         const notification = {
           id: acceptedRequest._id.toString(),
           title: "Ride Request Accepted",
           message: "The driver accepted your ride request.",
+          type: "booking_accepted",
           rideRequestId: acceptedRequest._id,
           rideId: acceptedRide._id,
           bookingId: booking._id,
           driverId,
-          passengerId: acceptedRequest.passengerId,
+          passengerId,
           createdAt: new Date(),
         };
 
-        // Notify requesting passenger
-        io.to(`user:${acceptedRequest.passengerId}`).emit(
-          "rideRequestAccepted",
-          notification,
-        );
-
-        // Notify existing passengers
-        if (existingPassengers.length > 0) {
-          const joinNotification = {
-            ...notification,
-            title: "New Passenger Joined",
-            message: "A new passenger has joined your ride.",
-          };
-
-          existingPassengers.forEach((passengerId) => {
-            io.to(`user:${passengerId}`).emit(
-              "newPassengerJoined",
-              joinNotification,
-            );
-          });
-        }
+        // Your existing notification code
+        io.to(passengerRoom).emit("rideRequestAccepted", notification);
       }
 
+      // 8. Success response
       return res.status(200).json({
         success: true,
         message: "Ride request accepted successfully.",
@@ -968,89 +1161,157 @@ class rideRequestController {
     }
   }
 
-async rejectRideRequest(req, res) {
-  try {
-    const driverId = req.user.id;
-    const { rideRequestId } = req.params;
+  async rejectRideRequest(req, res) {
+    try {
+      const driverId = req.user.id;
+      const { rideRequestId } = req.params;
 
-    // 1. Validate request ID
-    if (!rideRequestId) {
-      const error = new Error("Ride request ID is required.");
-      error.status = 400;
-      throw error;
-    }
+      // 1. Validate request ID
+      if (!rideRequestId) {
+        const error = new Error("Ride request ID is required.");
+        error.status = 400;
+        throw error;
+      }
 
-    // 2. Find pending request belonging to this driver
-    const rideRequest = await RideRequest.findOne({
-      _id: rideRequestId,
-      driverId,
-      status: "pending",
-    });
-
-    if (!rideRequest) {
-      const error = new Error(
-        "Pending ride request not found or already processed."
-      );
-      error.status = 404;
-      throw error;
-    }
-
-    // 3. Update request status
-    rideRequest.status = "rejected";
-    await rideRequest.save();
-
-    // 4. Socket.IO notification
-    const io = req.app.get("io");
-
-    if (io) {
-      const notification = {
-        id: rideRequest._id.toString(),
-        title: "Ride Request Rejected",
-        message: "The driver has rejected your ride request.",
-        rideRequestId: rideRequest._id,
+      // 2. Find pending request belonging to this driver
+      const rideRequest = await RideRequest.findOne({
+        _id: rideRequestId,
         driverId,
-        passengerId: rideRequest.passengerId,
-        rideId: rideRequest.rideId || null,
-        createdAt: new Date(),
-      };
+        status: "pending",
+      });
 
-      // Notify requesting passenger
-      io.to(`user:${rideRequest.passengerId.toString()}`).emit(
-        "rideRequestRejected",
-        notification
-      );
+      if (!rideRequest) {
+        const error = new Error(
+          "Pending ride request not found or already processed.",
+        );
+        error.status = 404;
+        throw error;
+      }
+
+      // 3. Update request status
+      rideRequest.status = "rejected";
+      await rideRequest.save();
+
+      // 4. Socket.IO notification
+      const io = req.app.get("io");
+
+      if (io) {
+        const notification = {
+          id: rideRequest._id.toString(),
+          title: "Ride Request Rejected",
+          message: "The driver has rejected your ride request.",
+          rideRequestId: rideRequest._id,
+          driverId,
+          passengerId: rideRequest.passengerId,
+          rideId: rideRequest.rideId || null,
+          createdAt: new Date(),
+        };
+
+        // Notify requesting passenger
+        io.to(`user:${rideRequest.passengerId.toString()}`).emit(
+          "rideRequestRejected",
+          notification,
+        );
+      }
+
+      // 5. Success response
+      return res.status(200).json({
+        success: true,
+        message: "Ride request rejected successfully.",
+        data: {
+          ride: rideRequest,
+          rideRequest,
+        },
+      });
+    } catch (error) {
+      console.error("Reject ride request error:", error);
+
+      return res.status(error.status || 500).json({
+        success: false,
+        message: error.message || "Failed to reject ride request.",
+      });
     }
-
-    // 5. Success response
-    return res.status(200).json({
-      success: true,
-      message: "Ride request rejected successfully.",
-      data: {
-        ride: rideRequest,
-        rideRequest,
-      },
-    });
-
-  } catch (error) {
-    console.error("Reject ride request error:", error);
-
-    return res.status(error.status || 500).json({
-      success: false,
-      message: error.message || "Failed to reject ride request.",
-    });
   }
-}
 
   async getMyBookings(req, res) {
     try {
-      const passengerId = req.user.id;
+      const passengerId = new mongoose.Types.ObjectId(req.user.id);
 
-      const bookings = await Booking.find({
-        passengerId,
-      })
-        .populate("rideId")
-        .populate("rideRequestId")
-        .sort({ createdAt: -1 });
+      const bookings = await Booking.aggregate([
+        {
+          $match: { passengerId },
+        },
+
+        // Get ride details
+        {
+          $lookup: {
+            from: "rides",
+            localField: "rideId",
+            foreignField: "_id",
+            as: "rideId",
+          },
+        },
+        {
+          $unwind: {
+            path: "$rideId",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Get ride request details
+        {
+          $lookup: {
+            from: "riderequests",
+            localField: "rideRequestId",
+            foreignField: "_id",
+            as: "rideRequestId",
+          },
+        },
+        {
+          $unwind: {
+            path: "$rideRequestId",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Get driver details separately
+        {
+          $lookup: {
+            from: "users",
+            let: { driverId: "$rideRequestId.driverId" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $eq: ["$_id", "$$driverId"],
+                  },
+                },
+              },
+              {
+                $project: {
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  image: 1,
+                  isVerified: 1,
+                  vehicleDetails: 1,
+                },
+              },
+            ],
+            as: "driver",
+          },
+        },
+        {
+          $unwind: {
+            path: "$driver",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $sort: { createdAt: -1 },
+        },
+      ]);
 
       return res.status(200).json({
         success: true,

@@ -50,4 +50,25 @@ export const getRideRequestsRejectfns = async (id: string) => {
 };
 
 
+export const getDriverActiveRidefns = async (bookingId: string) => {
+  try {
+    const response = await api.get(`${endpoint.driver.activeRide}/${bookingId}`);
+    console.log("response in getDriverActiveRidefns");
+    return response.data;
+  } catch (error: any) {
+    console.log("Error Coming In getDriverActiveRidefns", error);
+    return error?.response?.data;
+  }
+};
 
+
+export const completedRidefns = async (bookingId: string) => {
+  try {
+    const response = await api.patch(`${endpoint.driver.completedRide}/${bookingId}`);
+    console.log("response in completedRidefns");
+    return response.data;
+  } catch (error: any) {
+    console.log("Error Coming In completedRidefns", error);
+    return error?.response?.data;
+  }
+};
