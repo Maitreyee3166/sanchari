@@ -10,7 +10,7 @@ const createAccessToken = (user) => {
     },
     process.env.ACCESS_TOKEN,
     {
-      expiresIn: "5m",
+      expiresIn: "15m",
     },
   );
 

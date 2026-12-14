@@ -1,4 +1,5 @@
 import { endpoint } from "../../services/helper/endpoint";
+import type { AdminBookingParams, AdminBookingResponse } from "../../types/interface/admin/booking.interface";
 import type { ApplicationApprovePayload } from "../../types/interface/user/user.interface";
 import api from "../api";
 
@@ -83,5 +84,33 @@ export const adminDriverApprovefns = async (
       success: false,
       message: "Failed to review driver application",
     };
+  }
+};
+
+export const getAdminBookingsfns = async (
+  params: AdminBookingParams
+): Promise<AdminBookingResponse> => {
+  try {
+    const response = await api.get(`${endpoint.admin.booking}`, {
+      params,
+    });
+
+    return response.data;
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message ||
+        "Unable to fetch admin bookings"
+    );
+  }
+};
+
+export const getAdminDashboardStatsfns = async () => {
+  try {
+    const response = await api.get(endpoint.admin.dashboard);
+    console.log("response in getAdminDashboardStatsfns", response.data);
+    
+    return response.data;
+  } catch (error) {
+    return error;
   }
 };

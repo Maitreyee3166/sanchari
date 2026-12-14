@@ -8,4 +8,4 @@ const httpStatusCode = {
     SERVER_ERROR: 500
 }   
 
-module.exports=httpStatusCode
+module.exports = httpStatusCode;

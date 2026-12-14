@@ -283,16 +283,6 @@ const SafetyAndComplaints = () => {
         spacing={2}
         sx={{ mb: 4 }}
       >
-        {/* <Box>
-          <Typography variant="h4" color="#0f172a">
-            Safety & Complaints
-          </Typography>
-
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            Monitor safety reports and manage user complaints.
-          </Typography>
-        </Box> */}
-
         
       </Stack>
 

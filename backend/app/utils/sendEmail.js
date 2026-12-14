@@ -1,15 +1,12 @@
 const transporter = require("../config/emailconfig");
 const { generateOTP, saveOTP } = require("./otp");
 
-
 const sendEmail = async (req, user) => {
-
   // Generate OTP
   const otp = generateOTP();
 
   // Save OTP in Upstash
   await saveOTP(user.email, otp);
-
 
   await transporter.sendMail({
     from: process.env.EMAIL_FROM,

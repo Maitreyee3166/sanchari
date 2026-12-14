@@ -1,5 +1,5 @@
-import type { ApiResponse, Pagination } from "../global.interface";
-import type { Driver, DriverApplication, User } from "../user/user.interface";
+
+import type { Driver, User } from "../user/user.interface";
 
 export interface AdminState {
   isLoading: boolean;

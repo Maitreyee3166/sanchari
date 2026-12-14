@@ -1,13 +1,16 @@
 const express = require("express");
 
-const UserController = require("../../controller/admin/user.controller")
+const AdminUserController = require("../../controller/admin/user.controller")
+
 const authCheck = require("../../middleware/authCheck");
+const roleCheck = require("../../middleware/roleCheck");
 
 const router = express.Router();
 
+
 /**
  * @swagger
- * /api/admin/user/all:
+ * /admin/user/all:
  *   get:
  *     summary: Get all users with pagination
  *     description: Retrieve all registered users.
@@ -43,11 +46,12 @@ const router = express.Router();
  */
 
 
-router.get("/all", UserController.allUsers);
+router.get("/all", authCheck,
+  roleCheck("admin"), AdminUserController.allUsers);
 
 /**
  * @swagger
- * /api/admin/user/status/{id}:
+ * /admin/user/status/{id}:
  *   patch:
  *     summary: Update user active status
  *     description: Toggle a user's account status between active and inactive.
@@ -78,14 +82,14 @@ router.get("/all", UserController.allUsers);
 router.patch(
   "/status/:id",
   authCheck,
-  UserController.statusUpdate
+  roleCheck("admin"),
+  AdminUserController.statusUpdate
 );
-
 
 
 /**
  * @swagger
- * /api/admin/user/delete/{id}:
+ * /admin/user/delete/{id}:
  *   delete:
  *     summary: Soft delete a user
  *     description: Marks a user as deleted by setting isDelete to true. The user record remains in the database.
@@ -135,11 +139,12 @@ router.patch(
  *         description: Internal server error
  */
 
-
 router.delete(
   "/delete/:id",
   authCheck,
-  UserController.deleteUser
+  roleCheck("admin"),
+  AdminUserController.deleteUser
 );
+
 
 module.exports = router;

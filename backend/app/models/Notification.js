@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
+const Schema = mongoose.Schema;
 
-const notificationSchema = new mongoose.Schema(
+const notificationSchema = new Schema(
   {
     recipient: {
       type: mongoose.Schema.Types.ObjectId,
@@ -52,4 +53,5 @@ const notificationSchema = new mongoose.Schema(
 
 notificationSchema.index({ recipient: 1, isRead: 1, createdAt: -1 });
 
-module.exports = mongoose.model("Notification", notificationSchema);
+const NotificationModel = mongoose.model("Notification", notificationSchema);
+module.exports = NotificationModel;

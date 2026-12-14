@@ -1,14 +1,15 @@
 const express = require("express");
 
-const  DriverController = require("../../controller/admin/driver.controller")
+const AdminDriverController = require("../../controller/admin/driver.controller")
 const authCheck = require("../../middleware/authCheck");
+const roleCheck = require("../../middleware/roleCheck");
 
 const router = express.Router();
 
 
 /**
  * @swagger
- * /api/admin/driver/all:
+ * /admin/driver/all:
  *   get:
  *     summary: Get all drivers with pagination
  *     description: Retrieve all registered drivers with pagination support.
@@ -43,11 +44,12 @@ const router = express.Router();
  *         description: Internal server error
  */
 
-router.get("/all",  authCheck, DriverController.allDrivers);
+router.get("/all",  authCheck, roleCheck("admin"), AdminDriverController.allDrivers);
+
 
 /**
  * @swagger
- * /api/admin/driver/application/{userId}:
+ * /admin/driver/application/{userId}:
  *   get:
  *     summary: Get driver application details
  *     tags:
@@ -74,12 +76,13 @@ router.get("/all",  authCheck, DriverController.allDrivers);
 router.get(
   "/application/:userId",
   authCheck,
-  DriverController.getDriverApplicationById
+  roleCheck("admin"), 
+  AdminDriverController.getDriverApplicationById
 );
 
 /**
  * @swagger
- * /api/admin/driver/verify/{userId}:
+ * /admin/driver/verify/{userId}:
  *   post:
  *     summary: Verify or reject driver application
  *     description: Admin can approve or reject a driver's application.
@@ -129,8 +132,9 @@ router.get(
 
 router.post(
   "/verify/:userId",
-  // authCheck,
-  DriverController.verifyDriverApplication
+  authCheck,
+  roleCheck("admin"), 
+  AdminDriverController.verifyDriverApplication
 );
 
 

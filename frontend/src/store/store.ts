@@ -7,6 +7,14 @@ import driverReducer from "./slice/driver.slice"
 import bookingReducer from "./slice/booking.slice";
 import notificationReducer from "./slice/notification.slice";
 import paymentReducer from "./slice/payment.slice"
+import reviewReducer from "./slice/review.slice"
+import scratchCardReducer from "./slice/scratchCard.slice"
+import earningsReducer from "./slice/earnings.slice";
+import adminPaymentReducer from "./slice/adminPayment.slice";
+import adminRideReducer from "./slice/adminRide.slice";
+import adminBookingReducer from "./slice/adminBooking.slice";
+import adminDashboardReducer from "./slice/adminDashboard.slice";
+import driverDashboardReducer from "./slice/driverdashboard.slice";
 
 const store = configureStore({
     reducer : {
@@ -17,7 +25,15 @@ const store = configureStore({
         driver: driverReducer,
         booking: bookingReducer,
         notification: notificationReducer,
-        payment: paymentReducer
+        payment: paymentReducer,
+        review: reviewReducer,
+        scratchCard: scratchCardReducer,
+        earnings: earningsReducer,
+        adminPayment: adminPaymentReducer,
+        adminRide: adminRideReducer,
+        adminBooking: adminBookingReducer,
+        adminDashboard: adminDashboardReducer,
+        driverdashboard: driverDashboardReducer,
     }
 })
 

@@ -5,7 +5,6 @@ import {
   Wallet,
   UserRound,
   Star,
-  Settings,
   HelpCircle,
   LogOut,
   ShieldCheck,
@@ -90,11 +89,6 @@ const Sidebar = () => {
       path: "/driver/support",
       icon: HelpCircle,
     },
-    // {
-    //   title: "Settings",
-    //   path: "/driver/settings",
-    //   icon: Settings,
-    // },
   ];
 
   return (

@@ -1,10 +1,18 @@
-const DriverApplication = require("../../models/driverApplication");
-const User = require("../../models/user");
+const DriverApplication = require("../../models/DriverApplication");
+const User = require("../../models/User");
 const httpStatusCode = require("../../utils/httpStatusCode");
 
 class UserController {
   async becomeDriver(req, res) {
     try {
+
+      if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Please login before applying as a driver.",
+      });
+    }
+
       const userId = req.user.id;
 
       const { licenseNumber, vehicleType, vehicleNumber, vehicleModel } =
@@ -74,14 +82,17 @@ class UserController {
         vehicleImageCloudinaryId: vehicleFile.filename,
       });
 
-      await User.findByIdAndUpdate(userId, {isVerified: false}, {new: true});
+      await User.findByIdAndUpdate(
+        userId,
+        { isVerified: false },
+        { new: true },
+      );
 
       const result = await application.save();
 
-      return res.status(201).json({
+      return res.status(httpStatusCode.CREATED).json({
         success: true,
-        message:
-          "Driver application submitted successfully. Waiting for admin approval.",
+        message: "Driver application submitted successfully. Waiting for admin approval.",
         data: result,
       });
     } catch (error) {

@@ -3,13 +3,33 @@ const mongoose = require("mongoose");
 const Ride = require("../../models/Ride");
 const RideRequest = require("../../models/RideRequest");
 const Booking = require("../../models/Booking");
-const User = require("../../models/user");
+const User = require("../../models/User");
 
 const MAX_ROUTE_DISTANCE_KM = 2;
 
-// --------------------------------------------------
-// ROUTE MATCHING HELPERS
-// --------------------------------------------------
+const axios = require("axios");
+const turf = require("@turf/turf");
+const DriverAvailability = require("../../models/DriverAvailability");
+const httpStatusCode = require("../../utils/httpStatusCode");
+
+const calculateDistance = (pickup, drop) => {
+  const [lon1, lat1] = pickup;
+  const [lon2, lat2] = drop;
+
+  const toRad = (value) => (value * Math.PI) / 180;
+
+  const R = 6371;
+
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
 
 // Distance between two coordinates in kilometres.
 const distanceBetween = (a, b) => {
@@ -115,578 +135,737 @@ const isValidRoute = (coordinates) => {
   );
 };
 
-// --------------------------------------------------
-// RIDE CONTROLLER
-// --------------------------------------------------
+const EARTH_RADIUS_KM = 6371;
+// const SEARCH_RADIUS_METERS = 10000;
+const SEARCH_RADIUS_METERS = 100000;
+
+const ONE_HOUR = 60 * 60 * 1000;
+
+// const isValidCoordinates = (coordinates) => {
+//   return (
+//     Array.isArray(coordinates) &&
+//     coordinates.length === 2 &&
+//     coordinates.every(
+//       (value) => typeof value === "number" && Number.isFinite(value),
+//     ) &&
+//     coordinates[0] >= -180 &&
+//     coordinates[0] <= 180 &&
+//     coordinates[1] >= -90 &&
+//     coordinates[1] <= 90
+//   );
+// };
 
 const rideController = {
-  // ================================================
-  // 1. DRIVER CREATES A RIDE
-  // ================================================
-
-  // async createRide(req, res) {
-  //   try {
-  //     const driverId = req.user.id;
-
-  //     const {
-  //       journeyRequestId,
-  //       pickupLocation,
-  //       dropLocation,
-  //       routeCoordinates,
-  //       departureTime,
-  //       estimatedDurationMinutes,
-  //       vehicleType,
-  //       vehicleNumber,
-  //       vehicleModel,
-  //       totalPassengerSeats,
-  //       pricePerSeat,
-  //     } = req.body;
-
-  //     // Validate required fields
-  //     if (
-  //       !journeyRequestId ||
-  //       !mongoose.Types.ObjectId.isValid(journeyRequestId) ||
-  //       !pickupLocation?.address ||
-  //       !isValidCoordinates(pickupLocation.coordinates) ||
-  //       !dropLocation?.address ||
-  //       !isValidCoordinates(dropLocation.coordinates) ||
-  //       !isValidRoute(routeCoordinates) ||
-  //       !departureTime ||
-  //       !vehicleType ||
-  //       !vehicleNumber ||
-  //       !vehicleModel ||
-  //       totalPassengerSeats === undefined ||
-  //       pricePerSeat === undefined ||
-  //       estimatedDurationMinutes === undefined
-  //     ) {
-  //       return res.status(400).json({
-  //         status: false,
-  //         message: "Please provide valid ride details.",
-  //       });
-  //     }
-
-  //     // Find driver
-  //     const driver = await User.findById(driverId);
-
-  //     if (!driver) {
-  //       return res.status(404).json({
-  //         status: false,
-  //         message: "Driver not found.",
-  //       });
-  //     }
-
-  //     // Verify driver
-  //     if (
-  //       driver.role !== "driver" ||
-  //       !driver.isVerified ||
-  //       !driver.isActive
-  //     ) {
-  //       return res.status(403).json({
-  //         status: false,
-  //         message: "Only verified and active drivers can publish rides.",
-  //       });
-  //     }
-
-  //     // Convert values
-  //     const departure = new Date(departureTime);
-  //     const seats = Number(totalPassengerSeats);
-  //     const fare = Number(pricePerSeat);
-  //     const duration = Number(estimatedDurationMinutes);
-
-  //     // Validate departure time
-  //     if (
-  //       Number.isNaN(departure.getTime()) ||
-  //       departure <= new Date()
-  //     ) {
-  //       return res.status(400).json({
-  //         status: false,
-  //         message: "Please select a future departure time.",
-  //       });
-  //     }
-
-  //     // Validate seats, fare and duration
-  //     if (
-  //       !Number.isInteger(seats) ||
-  //       seats < 1 ||
-  //       !Number.isFinite(fare) ||
-  //       fare < 0 ||
-  //       !Number.isInteger(duration) ||
-  //       duration < 1
-  //     ) {
-  //       return res.status(400).json({
-  //         status: false,
-  //         message: "Invalid seat capacity, fare or duration.",
-  //       });
-  //     }
-
-  //     // Vehicle seat validation
-  //     if (
-  //       ["bike", "scooter"].includes(vehicleType) &&
-  //       seats > 1
-  //     ) {
-  //       return res.status(400).json({
-  //         status: false,
-  //         message: "Bike and scooter journeys can have only one passenger.",
-  //       });
-  //     }
-
-  //     // Create ride
-  //     const ride = await Ride.create({
-  //       driverId,
-  //       journeyRequestId,
-
-  //       pickupLocation,
-  //       dropLocation,
-
-  //       routePath: {
-  //         type: "LineString",
-  //         coordinates: routeCoordinates,
-  //       },
-
-  //       departureTime: departure,
-  //       estimatedDurationMinutes: duration,
-
-  //       vehicleType,
-  //       vehicleNumber,
-  //       vehicleModel,
-
-  //       totalPassengerSeats: seats,
-  //       availableSeats: seats,
-
-  //       pricePerSeat: fare,
-  //     });
-
-  //     return res.status(201).json({
-  //       status: true,
-  //       message: "Ride published successfully.",
-  //       data: ride,
-  //     });
-
-  //   } catch (error) {
-  //     console.error("Create Ride Error:", error);
-
-  //     return res.status(500).json({
-  //       status: false,
-  //       message: error.message,
-  //     });
-  //   }
-  // },
-
-  // ================================================
-  // 2. PASSENGER SEARCHES AVAILABLE RIDES
-  // ================================================
-
-  // async searchRides(req, res) {
-  //   try {
-  //     const passengerId = req.user.id;
-
-  //     console.log(passengerId);
-
-  //     const {
-  //       pickupLocation,
-  //       dropLocation,
-  //       dateRange,
-  //       passengers = 1,
-  //       vehicleType,
-  //       sortBy = "time",
-  //     } = req.body;
-
-  //     // 1. Validate request
-  //     if (
-  //       !isValidCoordinates(pickupLocation?.coordinates) ||
-  //       !isValidCoordinates(dropLocation?.coordinates) ||
-  //       !dateRange?.start ||
-  //       !dateRange?.end
-  //     ) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: "Pickup, destination and travel date are required.",
-  //       });
-  //     }
-
-  //     const seats = Number(passengers);
-
-  //     if (!Number.isInteger(seats) || seats < 1) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: "Invalid passenger count.",
-  //       });
-  //     }
-
-  //     const startDate = new Date(dateRange.start);
-  //     const endDate = new Date(dateRange.end);
-
-  //     if (
-  //       Number.isNaN(startDate.getTime()) ||
-  //       Number.isNaN(endDate.getTime()) ||
-  //       startDate >= endDate
-  //     ) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: "Invalid travel date range.",
-  //       });
-  //     }
-
-  //     const pickupCoordinates = pickupLocation.coordinates;
-  //     const dropCoordinates = dropLocation.coordinates;
-
-  //     // 2. Find rides matching the requested date
-  //     const rideFilter = {
-  //       driverId: { $ne: passengerId },
-  //       status: "scheduled",
-  //       availableSeats: { $gte: seats },
-  //       departureTime: {
-  //         $gte: startDate,
-  //         $lt: endDate,
-  //       },
-  //       ...(vehicleType ? { vehicleType } : {}),
-  //     };
-
-  //     const rides = await Ride.aggregate([
-  //       {
-  //         $match: {
-  //           status: "scheduled",
-  //         },
-  //       },
-  //       {
-  //         $lookup: {
-  //           from: "users",
-  //           localField: "driverId",
-  //           foreignField: "_id",
-  //           as: "driver",
-  //         },
-  //       },
-  //       {
-  //         $unwind: "$driver",
-  //       },
-  //     ]);
-
-  //     const rideMap = new Map(rides.map((ride) => [ride._id.toString(), ride]));
-
-  //     // 3. Match passenger's requested route against
-  //     // the driver's route.
-  //     const matchingRouteRides = [];
-
-  //     for (const ride of rides) {
-  //       const routeCoordinates = ride.routePath?.coordinates;
-
-  //       if (!isValidRoute(routeCoordinates)) {
-  //         continue;
-  //       }
-
-  //       const pickupMatch = findPointOnRoute(
-  //         pickupCoordinates,
-  //         routeCoordinates,
-  //       );
-
-  //       const dropMatch = findPointOnRoute(dropCoordinates, routeCoordinates);
-
-  //       if (!pickupMatch || !dropMatch) {
-  //         continue;
-  //       }
-
-  //       if (
-  //         pickupMatch.distance > MAX_ROUTE_DISTANCE_KM ||
-  //         dropMatch.distance > MAX_ROUTE_DISTANCE_KM
-  //       ) {
-  //         continue;
-  //       }
-
-  //       // Pickup must come before drop.
-  //       if (pickupMatch.routeDistance >= dropMatch.routeDistance) {
-  //         continue;
-  //       }
-
-  //       matchingRouteRides.push({
-  //         ride,
-  //         pickupMatch,
-  //         dropMatch,
-  //       });
-  //     }
-
-  //     // 4. Find already-confirmed passenger bookings
-  //     const bookings = await Booking.find({
-  //       bookingStatus: "confirmed",
-  //     })
-  //       .populate({
-  //         path: "rideId",
-  //         populate: {
-  //           path: "driverId",
-  //           select: "name email profileImage",
-  //         },
-  //       })
-  //       .populate("passengerId", "name email profileImage")
-  //       .lean();
-
-  //     const matchingPassengers = [];
-
-  //     for (const booking of bookings) {
-  //       const ride = booking.rideId;
-
-  //       if (!ride) continue;
-
-  //       // Only consider rides that passed route/date checks.
-  //       const matchingRide = rideMap.get(ride._id.toString());
-
-  //       if (!matchingRide) continue;
-
-  //       const routeData = matchingRouteRides.find(
-  //         (item) => item.ride._id.toString() === ride._id.toString(),
-  //       );
-
-  //       if (!routeData) continue;
-
-  //       // Don't show the searching passenger.
-  //       if (booking.passengerId?._id?.toString() === passengerId.toString()) {
-  //         continue;
-  //       }
-
-  //       const routeCoordinates = ride.routePath?.coordinates;
-
-  //       // Find existing passenger's pickup/drop on route.
-  //       const bookedPickup = findPointOnRoute(
-  //         booking.pickupLocation?.coordinates,
-  //         routeCoordinates,
-  //       );
-
-  //       const bookedDrop = findPointOnRoute(
-  //         booking.dropLocation?.coordinates,
-  //         routeCoordinates,
-  //       );
-
-  //       if (!bookedPickup || !bookedDrop) {
-  //         continue;
-  //       }
-
-  //       if (
-  //         bookedPickup.distance > MAX_ROUTE_DISTANCE_KM ||
-  //         bookedDrop.distance > MAX_ROUTE_DISTANCE_KM
-  //       ) {
-  //         continue;
-  //       }
-
-  //       if (bookedPickup.routeDistance >= bookedDrop.routeDistance) {
-  //         continue;
-  //       }
-
-  //       // Check whether the existing passenger's
-  //       // journey overlaps the searching passenger's journey.
-  //       const requestedPickup = routeData.pickupMatch.routeDistance;
-
-  //       const requestedDrop = routeData.dropMatch.routeDistance;
-
-  //       const existingPickup = bookedPickup.routeDistance;
-
-  //       const existingDrop = bookedDrop.routeDistance;
-
-  //       const hasOverlap =
-  //         existingPickup < requestedDrop && existingDrop > requestedPickup;
-
-  //       if (!hasOverlap) continue;
-
-  //       const distance = requestedDrop - requestedPickup;
-
-  //       const distanceScore =
-  //         routeData.pickupMatch.distance + routeData.dropMatch.distance;
-
-  //       matchingPassengers.push({
-  //         bookingId: booking._id,
-
-  //         passenger: booking.passengerId,
-
-  //         ride: {
-  //           _id: matchingRide._id,
-  //           driver: matchingRide.driverId,
-  //           vehicleType: matchingRide.vehicleType,
-  //           vehicleNumber: matchingRide.vehicleNumber,
-  //           vehicleModel: matchingRide.vehicleModel,
-  //           departureTime: matchingRide.departureTime,
-  //           availableSeats: matchingRide.availableSeats,
-  //           pricePerSeat: matchingRide.pricePerSeat,
-  //         },
-
-  //         journey: {
-  //           pickupLocation: booking.pickupLocation,
-  //           dropLocation: booking.dropLocation,
-  //         },
-
-  //         matchDetails: {
-  //           matchType: "partial",
-  //           journeyDistanceKm: Number(distance.toFixed(2)),
-  //           routeFitScore: Math.max(
-  //             0,
-  //             Math.round(100 - (distanceScore / MAX_ROUTE_DISTANCE_KM) * 50),
-  //           ),
-  //         },
-  //       });
-  //     }
-
-  //     // 5. If existing booked passengers are found,
-  //     // show RouteMates first.
-  //     if (matchingPassengers.length > 0) {
-  //       if (sortBy === "time") {
-  //         matchingPassengers.sort(
-  //           (a, b) =>
-  //             new Date(a.ride.departureTime) - new Date(b.ride.departureTime),
-  //         );
-  //       } else if (sortBy === "match") {
-  //         matchingPassengers.sort(
-  //           (a, b) =>
-  //             b.matchDetails.routeFitScore - a.matchDetails.routeFitScore,
-  //         );
-  //       }
-
-  //       return res.status(200).json({
-  //         success: true,
-  //         resultType: "ROUTEMATES",
-  //         message: "Existing RouteMates found successfully.",
-  //         count: matchingPassengers.length,
-  //         data: matchingPassengers,
-  //       });
-  //     }
-
-  //     // 6. No booked passengers found.
-  //     // Return available drivers instead.
-  //     const availableDrivers = matchingRouteRides.map(
-  //       ({ ride, pickupMatch, dropMatch }) => {
-  //         const distance = dropMatch.routeDistance - pickupMatch.routeDistance;
-
-  //         const distanceScore = pickupMatch.distance + dropMatch.distance;
-
-  //         return {
-  //           ...ride,
-
-  //           matchDetails: {
-  //             matchType: "driver",
-  //             pickupDistanceKm: Number(pickupMatch.distance.toFixed(2)),
-  //             dropDistanceKm: Number(dropMatch.distance.toFixed(2)),
-  //             journeyDistanceKm: Number(distance.toFixed(2)),
-  //             routeFitScore: Math.max(
-  //               0,
-  //               Math.round(100 - (distanceScore / MAX_ROUTE_DISTANCE_KM) * 50),
-  //             ),
-  //           },
-
-  //           requestedSeats: seats,
-  //           totalFare: ride.pricePerSeat * seats,
-  //         };
-  //       },
-  //     );
-
-  //     // 7. Sort available drivers.
-  //     if (sortBy === "price") {
-  //       availableDrivers.sort((a, b) => a.totalFare - b.totalFare);
-  //     } else if (sortBy === "match") {
-  //       availableDrivers.sort(
-  //         (a, b) => b.matchDetails.routeFitScore - a.matchDetails.routeFitScore,
-  //       );
-  //     } else {
-  //       availableDrivers.sort(
-  //         (a, b) => new Date(a.departureTime) - new Date(b.departureTime),
-  //       );
-  //     }
-
-  //     // 8. Return driver list or empty response.
-  //     return res.status(200).json({
-  //       success: true,
-  //       resultType: availableDrivers.length ? "DRIVERS" : "EMPTY",
-  //       message: availableDrivers.length
-  //         ? "Available drivers found."
-  //         : "No RouteMates or drivers found for this route.",
-  //       count: availableDrivers.length,
-  //       data: availableDrivers,
-  //     });
-  //   } catch (error) {
-  //     console.error("Search rides error:", error);
-
-  //     return res.status(500).json({
-  //       success: false,
-  //       message: error.message,
-  //     });
-  //   }
-  // },
-
-  // ================================================
-  // 3. PASSENGER VIEWS RIDE DETAILS
-  // ================================================
-
-  // async getRideDetails(req, res) {
-  //   try {
-  //     const { rideId } = req.params;
-
-  //     if (!mongoose.isValidObjectId(rideId)) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: "Invalid ride ID.",
-  //       });
-  //     }
-
-  //     const ride = await Ride.aggregate([
-  //       {
-  //         $match: {
-  //           _id: new mongoose.Types.ObjectId(rideId),
-  //         },
-  //       },
-  //       {
-  //         $lookup: {
-  //           from: "users",
-  //           localField: "driverId",
-  //           foreignField: "_id",
-  //           as: "driverId",
-  //         },
-  //       },
-  //       {
-  //         $unwind: {
-  //           path: "$driverId",
-  //           preserveNullAndEmptyArrays: true,
-  //         },
-  //       },
-  //       {
-  //         $project: {
-  //           "driverId.name": 1,
-  //           "driverId.email": 1,
-  //           "driverId.profileImage": 1,
-  //           // Include all other ride fields
-  //           pickupLocation: 1,
-  //           dropLocation: 1,
-  //           departureTime: 1,
-  //           vehicleType: 1,
-  //           vehicleNumber: 1,
-  //           vehicleModel: 1,
-  //           pricePerSeat: 1,
-  //           status: 1,
-  //         },
-  //       },
-  //     ]);
-
-  //     const rideData = ride[0];
-
-  //     if (!rideData) {
-  //       return res.status(404).json({
-  //         success: false,
-  //         message: "Ride not found.",
-  //       });
-  //     }
-
-  //     return res.status(200).json({
-  //       success: true,
-  //       message: "Ride details fetched successfully.",
-  //       data: ride,
-  //     });
-  //   } catch (error) {
-  //     return res.status(500).json({
-  //       success: false,
-  //       message: error.message,
-  //     });
-  //   }
-  // },
-
-  // ================================================
-  // 4. PASSENGER SENDS RIDE REQUEST
-  // ================================================
-
-  async createRideRequest(req, res) {
+  async searchRide(req, res) {
     try {
+      if (!mongoose.Types.ObjectId.isValid(req.user.id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid passenger ID.",
+        });
+      }
+
+      const passengerId = new mongoose.Types.ObjectId(req.user.id);
+
+      const {
+        pickupCoordinates,
+        dropCoordinates,
+        departureTime,
+        vehicleType = "any",
+        seatsRequired = 1,
+      } = req.body;
+
+      if (!isValidCoordinates(pickupCoordinates)) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid pickup coordinates are required.",
+        });
+      }
+
+      if (!isValidCoordinates(dropCoordinates)) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid drop coordinates are required.",
+        });
+      }
+
+      if (!departureTime) {
+        return res.status(400).json({
+          success: false,
+          message: "Departure time is required.",
+        });
+      }
+
+      const departure = new Date(departureTime);
+
+      if (Number.isNaN(departure.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid departure time.",
+        });
+      }
+
+      const seats = Number(seatsRequired);
+
+      if (!Number.isInteger(seats) || seats < 1) {
+        return res.status(400).json({
+          success: false,
+          message: "Seats required must be a positive integer.",
+        });
+      }
+
+      const getAddress = async (coordinates) => {
+        try {
+          const [longitude, latitude] = coordinates;
+
+          const response = await axios.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            {
+              params: {
+                lat: latitude,
+                lon: longitude,
+                format: "json",
+              },
+              headers: {
+                "User-Agent": "SanchariRideApp/1.0",
+              },
+              timeout: 10000,
+            },
+          );
+
+          return response.data.display_name || "Location unavailable";
+        } catch (error) {
+          console.error("Reverse geocoding error:", error.message);
+          return "Location unavailable";
+        }
+      };
+
+      const [pickupAddress, dropAddress] = await Promise.all([
+        getAddress(pickupCoordinates),
+        getAddress(dropCoordinates),
+      ]);
+
+      const dayStart = new Date(departure);
+      dayStart.setUTCHours(0, 0, 0, 0);
+
+      const dayEnd = new Date(departure);
+      dayEnd.setUTCHours(23, 59, 59, 999);
+
+      const startTime = new Date(
+        Math.max(departure.getTime() - ONE_HOUR, dayStart.getTime()),
+      );
+
+      const endTime = new Date(
+        Math.min(departure.getTime() + ONE_HOUR, dayEnd.getTime()),
+      );
+
+      const calculateFare = (distanceInKm) => {
+        const BASE_FARE = 50;
+        const RATE_PER_KM = 10;
+
+        return Math.ceil(BASE_FARE + distanceInKm * RATE_PER_KM);
+      };
+
+      const calculateDistance = (coordinates1, coordinates2) => {
+        const [lon1, lat1] = coordinates1;
+        const [lon2, lat2] = coordinates2;
+
+        const toRad = (value) => (value * Math.PI) / 180;
+
+        const R = 6371;
+
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) *
+            Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) ** 2;
+
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      const distanceInKm = calculateDistance(
+        pickupCoordinates,
+        dropCoordinates,
+      );
+
+      const estimatedFare = calculateFare(distanceInKm);
+      const totalFare = estimatedFare * seats;
+
+      const discountedFarePerSeat = Math.ceil(estimatedFare * 0.94);
+
+      const totalDiscountedFare = discountedFarePerSeat * seats;
+
+      console.log("distanceInKm in search controller", distanceInKm);
+
+      const vehicleFilter = vehicleType !== "any" ? { vehicleType } : {};
+
+      const getRoadRoute = async (pickup, drop) => {
+        const [pickupLng, pickupLat] = pickup;
+        const [dropLng, dropLat] = drop;
+
+        const url =
+          `https://router.project-osrm.org/route/v1/driving/` +
+          `${pickupLng},${pickupLat};${dropLng},${dropLat}`;
+
+        const response = await axios.get(url, {
+          params: {
+            overview: "full",
+            geometries: "geojson",
+            steps: false,
+          },
+          timeout: 15000,
+        });
+
+        if (response.data.code !== "Ok" || !response.data.routes?.length) {
+          throw new Error("Unable to generate road route.");
+        }
+
+        return response.data.routes[0].geometry.coordinates;
+      };
+
+      const passengerRouteCoordinates = await getRoadRoute(
+        pickupCoordinates,
+        dropCoordinates,
+      );
+
+      console.log("passenger Route Coordinates", passengerRouteCoordinates);
+
+      const checkRouteOverlap = (
+        existingRouteCoordinates,
+        searchingRouteCoordinates,
+        searchingPickup,
+        searchingDrop,
+      ) => {
+        try {
+          if (
+            !Array.isArray(existingRouteCoordinates) ||
+            existingRouteCoordinates.length < 2 ||
+            !Array.isArray(searchingRouteCoordinates) ||
+            searchingRouteCoordinates.length < 2
+          ) {
+            return { isMatch: false, reason: "Invalid route coordinates" };
+          }
+
+          const existingRoute = turf.lineString(existingRouteCoordinates);
+          const searchingRoute = turf.lineString(searchingRouteCoordinates);
+
+          const pickupPoint = turf.point(searchingPickup);
+          const dropPoint = turf.point(searchingDrop);
+
+          const MAX_DISTANCE_KM = 2;
+          const MIN_OVERLAP_PERCENTAGE = 70;
+
+          // 1. Find passenger pickup and drop on existing route
+          const nearestPickup = turf.nearestPointOnLine(
+            existingRoute,
+            pickupPoint,
+            { units: "kilometers" },
+          );
+
+          const nearestDrop = turf.nearestPointOnLine(
+            existingRoute,
+            dropPoint,
+            { units: "kilometers" },
+          );
+
+          const pickupDistance = nearestPickup.properties.dist;
+          const dropDistance = nearestDrop.properties.dist;
+
+          // 2. Both endpoints must be close to existing route
+          if (
+            pickupDistance > MAX_DISTANCE_KM ||
+            dropDistance > MAX_DISTANCE_KM
+          ) {
+            return {
+              isMatch: false,
+              reason: "Pickup or drop is too far from existing route",
+              pickupDistance,
+              dropDistance,
+            };
+          }
+
+          // 3. Passenger must travel in the same direction
+          if (
+            nearestDrop.properties.location <= nearestPickup.properties.location
+          ) {
+            return {
+              isMatch: false,
+              reason: "Opposite route direction",
+              pickupDistance,
+              dropDistance,
+            };
+          }
+
+          // 4. Calculate passenger route length
+          const routeLength = turf.length(searchingRoute, {
+            units: "kilometers",
+          });
+
+          let totalPoints = 0;
+          let overlappingPoints = 0;
+
+          const sampleInterval = 1;
+          const totalSamples = Math.ceil(routeLength);
+
+          for (let i = 0; i <= totalSamples; i++) {
+            const distance = Math.min(i * sampleInterval, routeLength);
+
+            const samplePoint = turf.along(searchingRoute, distance, {
+              units: "kilometers",
+            });
+
+            const nearestPoint = turf.nearestPointOnLine(
+              existingRoute,
+              samplePoint,
+              { units: "kilometers" },
+            );
+
+            totalPoints++;
+
+            if (nearestPoint.properties.dist <= MAX_DISTANCE_KM) {
+              overlappingPoints++;
+            }
+          }
+
+          const overlapPercentage =
+            totalPoints > 0 ? (overlappingPoints / totalPoints) * 100 : 0;
+          const isMatch = overlapPercentage >= MIN_OVERLAP_PERCENTAGE;
+
+          console.log("========== ROUTE OVERLAP DEBUG ==========");
+          console.log({
+            routeLength,
+            totalPoints,
+            overlappingPoints,
+            overlapPercentage: overlapPercentage.toFixed(2),
+            pickupDistance: pickupDistance.toFixed(2),
+            dropDistance: dropDistance.toFixed(2),
+            isMatch,
+          });
+
+          return {
+            isMatch,
+            overlapPercentage,
+            pickupDistance,
+            dropDistance,
+          };
+        } catch (error) {
+          console.error("Route overlap calculation error:", error.message);
+
+          return {
+            isMatch: false,
+            reason: error.message,
+          };
+        }
+      };
+
+      console.log("check Route Overlap", checkRouteOverlap);
+
+      const matchingRidesRaw = await Ride.aggregate([
+        {
+          $geoNear: {
+            near: {
+              type: "Point",
+              coordinates: pickupCoordinates,
+            },
+            key: "pickupLocation",
+            distanceField: "pickupDistance",
+            maxDistance: SEARCH_RADIUS_METERS,
+            spherical: true,
+            query: {
+              driverId: { $ne: passengerId },
+              status: "scheduled",
+              availableSeats: { $gte: seats },
+              departureTime: {
+                $gte: startTime,
+                $lte: endTime,
+              },
+              ...vehicleFilter,
+            },
+          },
+        },
+
+        {
+          $lookup: {
+            from: "users",
+            localField: "driverId",
+            foreignField: "_id",
+            as: "driver",
+          },
+        },
+
+        {
+          $unwind: "$driver",
+        },
+
+        {
+          $lookup: {
+            from: "driverapplications",
+            localField: "driverId",
+            foreignField: "userId",
+            as: "driverApplication",
+          },
+        },
+
+        {
+          $unwind: "$driverApplication",
+        },
+
+        {
+          $lookup: {
+            from: Booking.collection.name,
+            let: { rideId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$rideId", "$$rideId"] },
+                      { $eq: ["$bookingStatus", "confirmed"] },
+                    ],
+                  },
+                },
+              },
+              {
+                $group: {
+                  _id: null,
+                  bookingCount: { $sum: 1 },
+                  seatsBooked: { $sum: "$seatsBooked" },
+                },
+              },
+            ],
+            as: "bookingSummary",
+          },
+        },
+
+        {
+          $addFields: {
+            confirmedBookings: {
+              $ifNull: [
+                {
+                  $arrayElemAt: ["$bookingSummary.bookingCount", 0],
+                },
+                0,
+              ],
+            },
+
+            bookedSeats: {
+              $ifNull: [
+                {
+                  $arrayElemAt: ["$bookingSummary.seatsBooked", 0],
+                },
+                0,
+              ],
+            },
+          },
+        },
+
+        {
+          $lookup: {
+            from: Booking.collection.name,
+            let: { rideId: "$_id" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$rideId", "$$rideId"] },
+                      { $eq: ["$bookingStatus", "confirmed"] },
+                    ],
+                  },
+                },
+              },
+
+              {
+                $lookup: {
+                  from: "users",
+                  localField: "passengerId",
+                  foreignField: "_id",
+                  as: "passenger",
+                },
+              },
+
+              {
+                $unwind: {
+                  path: "$passenger",
+                  preserveNullAndEmptyArrays: true,
+                },
+              },
+
+              {
+                $project: {
+                  _id: 1,
+                  passengerId: 1,
+                  seatsBooked: 1,
+                  fare: 1,
+                  bookingStatus: 1,
+                  confirmedAt: 1,
+
+                  passenger: {
+                    _id: "$passenger._id",
+                    name: "$passenger.name",
+                    email: "$passenger.email",
+                    phone: "$passenger.phone",
+                    image: "$passenger.image",
+                    role: "$passenger.role",
+                    isVerified: "$passenger.isVerified",
+                  },
+                },
+              },
+            ],
+            as: "bookedUsers",
+          },
+        },
+
+        {
+          $project: {
+            driverId: 1,
+            journeyRequestId: 1,
+            pickupLocation: 1,
+            dropLocation: 1,
+            routePath: 1,
+            departureTime: 1,
+            estimatedDurationMinutes: 1,
+            vehicleType: 1,
+            vehicleNumber: 1,
+            vehicleModel: 1,
+            totalPassengerSeats: 1,
+            availableSeats: 1,
+            pricePerSeat: 1,
+            status: 1,
+            pickupDistance: 1,
+            confirmedBookings: 1,
+            bookedSeats: 1,
+
+            driver: {
+              _id: "$driver._id",
+              name: "$driver.name",
+              email: "$driver.email",
+              phone: "$driver.phone",
+              image: "$driver.image",
+              role: "$driver.role",
+              isVerified: "$driver.isVerified",
+            },
+
+            bookedUsers: 1,
+            driverApplication: {
+              vehicleType: "$driverApplication.vehicleType",
+              vehicleModel: "$driverApplication.vehicleModel",
+              vehicleNumber: "$driverApplication.vehicleNumber",
+            },
+          },
+        },
+      ]);
+
+      // console.log("========== MATCHING RIDES DEBUG ==========");
+      // console.log("Raw matching rides:", matchingRidesRaw.length);
+
+      matchingRidesRaw.forEach((ride) => {
+        console.log({
+          rideId: ride._id,
+          status: ride.status,
+          pickup: ride.pickupLocation,
+          drop: ride.dropLocation,
+          availableSeats: ride.availableSeats,
+          departureTime: ride.departureTime,
+          pickupDistance: ride.pickupDistance,
+          hasRoutePath: !!ride.routePath?.coordinates?.length,
+        });
+      });
+
+      const matchingRideResults = await Promise.all(
+        matchingRidesRaw.map(async (ride) => {
+          try {
+            let existingRouteCoordinates = ride.routePath?.coordinates;
+
+            // Generate route if the ride has no saved route
+            if (
+              !existingRouteCoordinates ||
+              existingRouteCoordinates.length < 2
+            ) {
+              existingRouteCoordinates = await getRoadRoute(
+                ride.pickupLocation.coordinates,
+                ride.dropLocation.coordinates,
+              );
+            }
+
+            const overlap = checkRouteOverlap(
+              existingRouteCoordinates,
+              passengerRouteCoordinates,
+              pickupCoordinates,
+              dropCoordinates,
+            );
+
+            if (!overlap.isMatch) {
+              return null;
+            }
+
+            return {
+              ...ride,
+              ...overlap,
+            };
+          } catch (error) {
+            console.error(
+              "Scheduled ride route error:",
+              ride._id,
+              error.message,
+            );
+
+            return null;
+          }
+        }),
+      );
+
+      const matchingRides = matchingRideResults.filter(Boolean);
+
+      const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+
+      const nearbyDrivers = await DriverAvailability.aggregate([
+        {
+          $geoNear: {
+            near: {
+              type: "Point",
+              coordinates: pickupCoordinates,
+            },
+            key: "currentLocation",
+            distanceField: "distance",
+            maxDistance: SEARCH_RADIUS_METERS,
+            spherical: true,
+            query: {
+              driverId: { $ne: passengerId },
+              isAvailable: true,
+              totalSeats: { $gte: seats },
+              lastActiveAt: { $gte: thirtyMinutesAgo },
+            },
+          },
+        },
+
+        {
+          $lookup: {
+            from: "rides",
+            let: { driverId: "$driverId" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ["$driverId", "$$driverId"] },
+                      {
+                        $in: ["$status", ["scheduled", "ongoing"]],
+                      },
+                    ],
+                  },
+                },
+              },
+              { $limit: 1 },
+            ],
+            as: "activeRide",
+          },
+        },
+
+        {
+          $match: {
+            activeRide: { $size: 0 },
+          },
+        },
+
+        {
+          $lookup: {
+            from: "users",
+            localField: "driverId",
+            foreignField: "_id",
+            as: "driver",
+          },
+        },
+
+        {
+          $unwind: "$driver",
+        },
+
+        {
+          $lookup: {
+            from: "driverapplications",
+            localField: "driverId",
+            foreignField: "userId",
+            as: "driverApplication",
+          },
+        },
+
+        {
+          $unwind: "$driverApplication",
+        },
+
+        {
+          $project: {
+            _id: 1,
+            driverId: 1,
+            currentLocation: 1,
+            totalSeats: 1,
+            distance: 1,
+            lastActiveAt: 1,
+
+            driver: {
+              _id: "$driver._id",
+              name: "$driver.name",
+              image: "$driver.image",
+              phone: "$driver.phone",
+              isVerified: "$driver.isVerified",
+            },
+
+            driverApplication: {
+              vehicleType: "$driverApplication.vehicleType",
+              vehicleModel: "$driverApplication.vehicleModel",
+              vehicleNumber: "$driverApplication.vehicleNumber",
+            },
+          },
+        },
+      ]);
+
+      return res.status(httpStatusCode.OK).json({
+        success: true,
+        message: "Journey search completed successfully.",
+
+        data: {
+          matchingRides,
+          nearbyDrivers,
+        },
+
+        counts: {
+          matchingRides: matchingRides.length,
+          nearbyDrivers: nearbyDrivers.length,
+
+          total: matchingRides.length + nearbyDrivers.length,
+        },
+
+        searchCriteria: {
+          pickupCoordinates,
+          dropCoordinates,
+          pickupAddress,
+          dropAddress,
+          departureTime: departure,
+          startTime,
+          endTime,
+          vehicleType,
+          seatsRequired: seats,
+          totalFare,
+          totalDiscountedFare,
+        },
+      });
+    } catch (error) {
+      console.error("Search journeys error:", error);
+
+      return res.status(httpStatusCode.SERVER_ERROR).json({
+        success: false,
+        message: "Failed to search journeys.",
+        error: error.message,
+      });
+    }
+  },
+
+async createRideRequest(req, res) {
+  try {
     const passengerId = req.user.id;
 
     const {
@@ -695,10 +874,10 @@ const rideController = {
       pickupLocation,
       dropLocation,
       seatsRequested,
-      fare,
+      departureTime,
     } = req.body;
 
-    // 1. Validate request
+    // 1. Validate required fields
     if (
       !mongoose.isValidObjectId(driverId) ||
       (rideId && !mongoose.isValidObjectId(rideId)) ||
@@ -708,12 +887,20 @@ const rideController = {
       !Array.isArray(dropLocation?.coordinates) ||
       pickupLocation.coordinates.length !== 2 ||
       dropLocation.coordinates.length !== 2 ||
-      !pickupLocation.coordinates.every(Number.isFinite) ||
-      !dropLocation.coordinates.every(Number.isFinite) ||
+      !pickupLocation.coordinates.every(
+        (coordinate) =>
+          typeof coordinate === "number" &&
+          Number.isFinite(coordinate),
+      ) ||
+      !dropLocation.coordinates.every(
+        (coordinate) =>
+          typeof coordinate === "number" &&
+          Number.isFinite(coordinate),
+      ) ||
       !Number.isInteger(seatsRequested) ||
       seatsRequested < 1 ||
-      !Number.isFinite(fare) ||
-      fare < 0
+      !departureTime ||
+      Number.isNaN(new Date(departureTime).getTime())
     ) {
       return res.status(400).json({
         success: false,
@@ -721,72 +908,151 @@ const rideController = {
       });
     }
 
-    // 2. Check driver
-    const driver = await User.findById(driverId);
+    const requestedDepartureTime = new Date(departureTime);
+
+    // 2. Check passenger and driver
+    if (passengerId.toString() === driverId.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot book your own ride.",
+      });
+    }
+
+    const driver = await User.findOne({
+      _id: driverId,
+      role: "driver",
+      isVerified: true,
+    });
 
     if (!driver) {
       return res.status(404).json({
         success: false,
-        message: "Driver not found.",
+        message: "Verified driver not found.",
       });
     }
 
-    // 3. Check driver online and seat availability
+    // 3. Check driver availability
     const availability = await DriverAvailability.findOne({
       driverId,
+      isAvailable: true,
     });
 
-    if (!availability || !availability.isAvailable) {
+    if (!availability) {
       return res.status(400).json({
         success: false,
-        message: "Driver is currently offline.",
+        message: "Driver is currently unavailable.",
       });
     }
 
     if (availability.totalSeats < seatsRequested) {
       return res.status(400).json({
         success: false,
-        message: "Not enough seats available.",
+        message: "Not enough passenger seats available.",
       });
     }
 
+    // 4. Validate existing ride, if joining one
     let existingPassengers = [];
 
-    // 4. If joining an existing ride
     if (rideId) {
-      const ride = await Ride.findById(rideId);
+      const existingRide = await Ride.findOne({
+        _id: rideId,
+        driverId,
+        status: "scheduled",
+      });
 
-      if (!ride) {
+      if (!existingRide) {
         return res.status(404).json({
           success: false,
-          message: "Ride not found.",
+          message: "Existing ride not found or unavailable.",
         });
       }
 
-      // Ensure selected ride belongs to selected driver
-      if (String(ride.driverId) !== String(driverId)) {
+      // Check that the requested departure matches the existing ride
+      if (
+        new Date(existingRide.departureTime).getTime() !==
+        requestedDepartureTime.getTime()
+      ) {
         return res.status(400).json({
           success: false,
-          message: "This ride does not belong to the selected driver.",
+          message: "Departure time does not match the existing ride.",
         });
       }
 
-      // Find existing confirmed passengers
+      // Find confirmed passengers
       const bookings = await Booking.find({
         rideId,
-        status: "confirmed",
+        bookingStatus: "confirmed",
       }).select("passengerId");
 
       existingPassengers = [
         ...new Set(
           bookings
-            .map((booking) => String(booking.passengerId))
-            .filter((id) => id !== String(passengerId))
+            .map((booking) => booking.passengerId.toString())
+            .filter((id) => id !== passengerId.toString()),
         ),
       ];
+
+      // Prevent duplicate passenger booking
+      const alreadyBooked = bookings.some(
+        (booking) =>
+          booking.passengerId.toString() === passengerId.toString(),
+      );
+
+      if (alreadyBooked) {
+        return res.status(409).json({
+          success: false,
+          message: "You are already a passenger on this ride.",
+        });
+      }
+
+      // Check existing ride seat availability
+      if (existingRide.availableSeats < seatsRequested) {
+        return res.status(400).json({
+          success: false,
+          message: "Not enough seats available on this ride.",
+        });
+      }
     }
 
-    // 5. Create ride request
+    // 5. Prevent duplicate pending requests
+    const duplicateRequest = await RideRequest.findOne({
+      passengerId,
+      driverId,
+      rideId: rideId || null,
+      status: "pending",
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (duplicateRequest) {
+      return res.status(409).json({
+        success: false,
+        message: "You already have a pending request for this ride.",
+      });
+    }
+
+    // 6. Calculate fare on backend
+    const distanceInKm = calculateDistance(
+      pickupLocation.coordinates,
+      dropLocation.coordinates,
+    );
+
+    const BASE_FARE = 50;
+    const RATE_PER_KM = 10;
+    const JOINING_DISCOUNT = 0.94;
+
+    let farePerSeat = Math.ceil(
+      BASE_FARE + distanceInKm * RATE_PER_KM,
+    );
+
+    // 6% discount for joining an existing ride
+    if (rideId) {
+      farePerSeat = Math.ceil(farePerSeat * JOINING_DISCOUNT);
+    }
+
+    const totalFare = farePerSeat * seatsRequested;
+
+    // 7. Create ride request
     const rideRequest = await RideRequest.create({
       passengerId,
       driverId,
@@ -794,48 +1060,56 @@ const rideController = {
       pickupLocation,
       dropLocation,
       seatsRequested,
-      fare,
+      fare: totalFare,
+      status: "pending",
+      departureTime: requestedDepartureTime,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
     });
 
-    // 6. Socket.IO notifications
+    // 8. Prepare Socket.IO notification
     const io = req.app.get("io");
 
-    if (io) {
-      const notification = {
-        requestId: rideRequest._id,
-        passengerId,
-        driverId,
-        rideId: rideId || null,
-        seatsRequested,
-        fare,
-        message: rideId
-          ? "A new passenger wants to join your ride."
-          : "You have received a new ride booking request.",
-        type: rideId
-          ? "NEW_PASSENGER_REQUEST"
-          : "NEW_RIDE_REQUEST",
-      };
+    const notification = {
+      id: rideRequest._id.toString(),
+      title: rideId
+        ? "New Passenger Request"
+        : "New Ride Request",
+      message: rideId
+        ? "A passenger wants to join your existing ride."
+        : "A passenger has requested a new ride.",
+      rideRequestId: rideRequest._id.toString(),
+      passengerId: passengerId.toString(),
+      driverId: driverId.toString(),
+      rideId: rideId ? rideId.toString() : null,
+      fare: totalFare,
+      seatsRequested,
+      createdAt: new Date().toISOString(),
+    };
 
+    // 9. Send notifications
+    if (io) {
       // Notify driver
-      io.to(`user:${driverId}`).emit(
+      io.to(`user:${driverId.toString()}`).emit(
         "rideRequestReceived",
-        notification
+        notification,
       );
 
-      // Notify existing passengers only for a booked ride
-      if (rideId) {
+      console.log("Driver notification emitted");
+
+      // Notify existing passengers only for an existing ride
+      if (rideId && existingPassengers.length > 0) {
         existingPassengers.forEach((existingPassengerId) => {
           io.to(`user:${existingPassengerId}`).emit(
             "newPassengerJoinedRequest",
-            {
-              ...notification,
-              message: "Someone has requested to join your ride.",
-            }
+            notification,
           );
         });
+
+        console.log("Existing passengers notified");
       }
     }
 
+    // 10. Send response
     return res.status(201).json({
       success: true,
       message: "Ride request sent successfully.",
@@ -847,173 +1121,360 @@ const rideController = {
     return res.status(500).json({
       success: false,
       message: "Failed to create ride request.",
+      error:
+        process.env.NODE_ENV === "development"
+          ? error.message
+          : undefined,
     });
   }
+},
+
+    async getMyBookings(req, res) {
+    try {
+      const passengerId = new mongoose.Types.ObjectId(req.user.id);
+
+      const bookings = await Booking.aggregate([
+        {
+          $match: { passengerId },
+        },
+
+        // Get ride details
+        {
+          $lookup: {
+            from: "rides",
+            localField: "rideId",
+            foreignField: "_id",
+            as: "rideId",
+          },
+        },
+        {
+          $unwind: {
+            path: "$rideId",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Get ride request details
+        {
+          $lookup: {
+            from: "riderequests",
+            localField: "rideRequestId",
+            foreignField: "_id",
+            as: "rideRequestId",
+          },
+        },
+        {
+          $unwind: {
+            path: "$rideRequestId",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Get driver details separately
+        {
+          $lookup: {
+            from: "users",
+            let: { driverId: "$rideRequestId.driverId" },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $eq: ["$_id", "$$driverId"],
+                  },
+                },
+              },
+              {
+                $project: {
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  image: 1,
+                  isVerified: 1,
+                  vehicleDetails: 1,
+                },
+              },
+            ],
+            as: "driver",
+          },
+        },
+        {
+          $unwind: {
+            path: "$driver",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $sort: { createdAt: -1 },
+        },
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        message: "Your bookings fetched successfully.",
+        totalBookings: bookings.length,
+        data: bookings,
+      });
+    } catch (error) {
+      console.error("Get my bookings error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch your bookings.",
+      });
+    }
   },
 
-  // ================================================
-  // 5. DRIVER ACCEPTS OR REJECTS REQUEST
-  // ================================================
-
-  async respondRideRequest(req, res) {
+  
+  async getCurrentRide(req, res) {
     try {
-      const driverId = req.user.id;
-      const { requestId } = req.params;
-      const { status } = req.body;
-
-      if (!mongoose.isValidObjectId(requestId)) {
+      if (!mongoose.Types.ObjectId.isValid(req.user.id)) {
         return res.status(400).json({
           success: false,
-          message: "Invalid request ID.",
+          message: "Invalid passenger ID.",
         });
       }
 
-      if (!["accepted", "rejected"].includes(status)) {
-        return res.status(400).json({
-          status: false,
-          message: "Status must be accepted or rejected.",
-        });
-      }
+      const passengerId = new mongoose.Types.ObjectId(req.user.id);
 
-      const updatedRequest = await RideRequest.findOneAndUpdate(
+      const currentRide = await Booking.aggregate([
         {
-          _id: requestId,
-          driverId,
-          status: "pending",
+          $match: {
+            passengerId,
+            bookingStatus: "confirmed",
+          },
+        },
+
+        {
+          $lookup: {
+            from: "rides",
+            localField: "rideId",
+            foreignField: "_id",
+            as: "rideId",
+          },
+        },
+        {
+          $unwind: {
+            path: "$rideId",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $lookup: {
+            from: "riderequests",
+            localField: "rideRequestId",
+            foreignField: "_id",
+            as: "rideRequestId",
+          },
+        },
+        {
+          $unwind: {
+            path: "$rideRequestId",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $lookup: {
+            from: "users",
+            let: {
+              driverId: "$rideRequestId.driverId",
+            },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $eq: ["$_id", "$$driverId"],
+                  },
+                },
+              },
+              {
+                $project: {
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  image: 1,
+                  isVerified: 1,
+                  vehicleDetails: 1,
+                },
+              },
+            ],
+            as: "driver",
+          },
+        },
+        {
+          $unwind: {
+            path: "$driver",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $lookup: {
+            from: "payments",
+            localField: "_id",
+            foreignField: "bookingId",
+            as: "payment",
+          },
+        },
+        {
+          $unwind: {
+            path: "$payment",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $sort: {
+            createdAt: -1,
+          },
+        },
+
+        {
+          $limit: 1,
+        },
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        message: currentRide.length
+          ? "Current ride fetched successfully."
+          : "No current ride found.",
+        data: currentRide[0] || null,
+      });
+    } catch (error) {
+      console.error("Get current ride error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch current ride.",
+      });
+    }
+  },
+
+  async cancelBooking(req, res) {
+    try {
+      const passengerId = req.user.id;
+      const { bookingId } = req.body;
+
+      // 1. Validate booking ID
+      if (!bookingId) {
+        return res.status(400).json({
+          success: false,
+          message: "Booking ID is required.",
+        });
+      }
+
+      // 2. Find passenger's confirmed booking
+      const booking = await Booking.findOne({
+        _id: bookingId,
+        passengerId,
+        bookingStatus: "confirmed",
+      });
+
+      if (!booking) {
+        return res.status(404).json({
+          success: false,
+          message: "Confirmed booking not found.",
+        });
+      }
+
+      // 3. Check 3-minute cancellation window
+      const currentTime = Date.now();
+
+      const confirmedTime = new Date(booking.confirmedAt).getTime();
+
+      const cancellationDeadline = confirmedTime + 3 * 60 * 1000;
+
+      if (currentTime < confirmedTime || currentTime > cancellationDeadline) {
+        return res.status(400).json({
+          success: false,
+          message: "The 3-minute cancellation period has expired.",
+        });
+      }
+
+      // 4. Atomically cancel booking
+      const cancelledBooking = await Booking.findOneAndUpdate(
+        {
+          _id: bookingId,
+          passengerId,
+          bookingStatus: "confirmed",
+          confirmedAt: {
+            $gte: new Date(currentTime - 3 * 60 * 1000),
+            $lte: new Date(currentTime),
+          },
         },
         {
           $set: {
-            status,
-            respondedAt: new Date(),
+            bookingStatus: "cancelled",
+            cancelledAt: new Date(),
           },
         },
         { new: true },
       );
 
-      if (!updatedRequest) {
-        return res.status(404).json({
+      if (!cancelledBooking) {
+        return res.status(409).json({
           success: false,
-          message: "Pending ride request not found.",
+          message:
+            "Booking could not be cancelled. Please check its status and cancellation time.",
+        });
+      }
+
+      // 5. Find ride and driver
+      const ride = await Ride.findById(cancelledBooking.rideId);
+
+      // 6. Find remaining confirmed passengers
+      const remainingBookings = await Booking.find({
+        rideId: cancelledBooking.rideId,
+        bookingStatus: "confirmed",
+      }).select("passengerId");
+
+      // 7. Socket.IO notifications
+      const io = req.app.get("io");
+
+      if (io && ride) {
+        const notification = {
+          id: cancelledBooking._id.toString(),
+          title: "Booking Cancelled",
+          message: "A passenger has cancelled their booking.",
+          bookingId: cancelledBooking._id,
+          rideId: cancelledBooking.rideId,
+          passengerId,
+          driverId: ride.driverId,
+          createdAt: new Date(),
+        };
+
+        // Notify driver
+        io.to(`user:${ride.driverId}`).emit(
+          "rideRequestCancelled",
+          notification,
+        );
+
+        // Notify remaining passengers
+        remainingBookings.forEach((item) => {
+          io.to(`user:${item.passengerId}`).emit(
+            "rideRequestCancelled",
+            notification,
+          );
         });
       }
 
       return res.status(200).json({
         success: true,
-        message: `Ride request ${status} successfully.`,
-        data: updatedRequest,
+        message: "Booking cancelled successfully.",
+        data: cancelledBooking,
       });
     } catch (error) {
+      console.error("Cancel booking error:", error);
+
       return res.status(500).json({
         success: false,
-        message: error.message,
+        message: "Failed to cancel booking.",
       });
     }
-  },
-
-  // ================================================
-  // 6. PASSENGER CONFIRMS BOOKING
-  // ================================================
-
-  async confirmBooking(req, res) {
-    const session = await mongoose.startSession();
-
-    try {
-      const passengerId = req.user.id;
-      const { requestId } = req.body;
-
-      if (!mongoose.isValidObjectId(requestId)) {
-        return res.status(400).json({
-          success: false,
-          message: "Valid ride request ID is required.",
-        });
-      }
-
-      let bookingResult;
-
-      await session.withTransaction(async () => {
-        const request = await RideRequest.findOne({
-          _id: requestId,
-          passengerId,
-          status: "accepted",
-        }).session(session);
-
-        if (!request) {
-          throw new Error("Accepted ride request not found.");
-        }
-
-        const existingBooking = await Booking.findOne({
-          rideRequestId: request._id,
-        }).session(session);
-
-        if (existingBooking) {
-          throw new Error("Booking already exists.");
-        }
-
-        // Atomically reserve seats.
-        const ride = await Ride.findOneAndUpdate(
-          {
-            _id: request.rideId,
-            driverId: request.driverId,
-            status: "scheduled",
-            availableSeats: {
-              $gte: request.seatsRequested,
-            },
-          },
-          {
-            $inc: {
-              availableSeats: -request.seatsRequested,
-            },
-          },
-          {
-            new: true,
-            session,
-          },
-        );
-
-        if (!ride) {
-          throw new Error("No available seats for this ride.");
-        }
-
-        const totalAmount = ride.pricePerSeat * request.seatsRequested;
-
-        const [booking] = await Booking.create(
-          [
-            {
-              passengerId,
-              driverId: request.driverId,
-              rideId: ride._id,
-              rideRequestId: request._id,
-              seatsBooked: request.seatsRequested,
-              pricePerSeat: ride.pricePerSeat,
-              totalAmount,
-              status: "confirmed",
-              paymentStatus: "pending",
-            },
-          ],
-          { session },
-        );
-
-        bookingResult = booking;
-      });
-
-      return res.status(201).json({
-        success: true,
-        message: "Booking confirmed successfully.",
-        data: bookingResult,
-      });
-    } catch (error) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    } finally {
-      await session.endSession();
-    }
-  },
-
+  }
 };
-
-
-
 
 module.exports = rideController;

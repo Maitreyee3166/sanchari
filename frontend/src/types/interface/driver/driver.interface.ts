@@ -27,7 +27,6 @@ export interface DriverRideRequest {
   status: "pending" | "accepted" | "rejected" | "cancelled";
   createdAt: string;
   booking: DriverBooking | null;
-
 }
 
 export interface DriverBooking {
@@ -46,6 +45,106 @@ export interface SearchLocation {
   coordinates: [number, number];
 }
 
+export type DriverRideCategory =
+  | "all"
+  | "upcoming"
+  | "ongoing"
+  | "completed"
+  | "rejected"
+  | "cancelled";
+
+export interface DriverMyRidePassenger {
+  _id: string;
+  name: string;
+  email: string;
+  phone: string;
+  image: string;
+}
+
+export interface DriverMyRideDetails {
+  _id: string;
+  driverId: string;
+  pickupLocation: RideRequestLocation;
+  dropLocation: RideRequestLocation;
+  departureTime: string;
+  totalSeats: number;
+  availableSeats: number;
+  status: "scheduled" | "ongoing" | "completed" | "cancelled";
+  driverCompletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DriverMyRideRequest {
+  _id: string;
+  passengerId: string;
+  driverId: string;
+  rideId: string;
+  pickupLocation: RideRequestLocation;
+  dropLocation: RideRequestLocation;
+  departureTime: string;
+  seatsRequested: number;
+  fare: number;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DriverMyRide {
+  _id: string;
+  passengerId: string;
+  passenger: DriverMyRidePassenger | null;
+  rideId: DriverMyRideDetails | null;
+  rideRequestId: DriverMyRideRequest;
+  seatsBooked: number;
+  fare: number;
+  bookingStatus: "confirmed" | "cancelled" | "completed";
+  rideCategory: "upcoming" | "ongoing" | "completed" | "cancelled" | "unknown";
+  payment?: {
+    _id?: string;
+    paymentStatus?: "pending" | "processing" | "paid" | "failed";
+    paymentMethod?: string | null;
+    amount?: number;
+    paidAt?: string | null;
+  } | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  tripCompletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DriverMyRideCounts {
+  all: number;
+  upcoming: number;
+  ongoing: number;
+  completed: number;
+  cancelled: number;
+}
+
+export interface DriverMyRidePagination {
+  currentPage: number;
+  limit: number;
+  totalRides: number;
+  totalPages: number;
+}
+
+export interface DriverMyRidesResponse {
+  success: boolean;
+  message: string;
+  counts: DriverMyRideCounts;
+  pagination: DriverMyRidePagination;
+  data: DriverMyRide[];
+}
+
+export interface GetDriverMyRidesPayload {
+  status?: DriverRideCategory;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
 export interface DriverState {
   isLoading: boolean;
   isError: string | null;
@@ -56,7 +155,7 @@ export interface DriverState {
   };
   isOnline: boolean;
   totalSeats: number;
-  rideRequests: DriverRideRequest[]
+  rideRequests: DriverRideRequest[];
   bookingStatus: string;
   bookingRequests: RideRequest[];
   // bookingRequests: RideRequest;
@@ -65,15 +164,25 @@ export interface DriverState {
   dropAddress: SearchLocation | null;
   driverCoordinates: [number, number] | null;
 
-   // Active ride
+  // Active ride
   activeRide: ActiveRide | null;
   activeRideLoading: boolean;
   activeRideError: string | null;
 
   // driverCoordinates: [number, number] | null;
-roadRoutes: Record<string, [number, number][]>;
-}
+  roadRoutes: Record<string, [number, number][]>;
 
+  // Driver All Rides
+  allRides: DriverMyRide[];
+  allRideCounts: DriverMyRideCounts;
+  pagination: DriverMyRidePagination;
+  selectedRideStatus: DriverRideCategory;
+  allRidesLoading: boolean;
+  allRidesError: string | null;
+
+  allRideSearch: string;
+  selectedAllRide: DriverMyRide | null;
+}
 
 export interface UpdateAvailabilityPayload {
   coordinates?: number[];

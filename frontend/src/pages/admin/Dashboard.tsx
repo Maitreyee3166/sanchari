@@ -1,165 +1,153 @@
+import { useEffect } from "react";
 
-import {
-  Box,
-  Drawer,
-  AppBar,
-  Toolbar,
-  Typography,
-  Card,
-  CardContent,
-  Grid,
-  Button,
-  Stack,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  Chip,
-} from "@mui/material";
-import RideActivityChart from "./RideActivityChart";
+import { Box, Chip, Grid, Stack, Typography } from "@mui/material";
 
-const menuItems = [
-  "Dashboard",
-  "Users",
-  "Drivers",
-  "Rides",
-  "Bookings",
-  "Payments",
-  "Safety & Complaints",
-  "Reviews",
-  "Reports & Analytics",
-  "Settings",
-];
+import { TrendingUp } from "lucide-react";
 
-const stats = [
-  { title: "Total Users", value: "1,248" },
-  { title: "Verified Drivers", value: "186" },
-  { title: "Active Rides", value: "32" },
-  { title: "Total Bookings", value: "560" },
-];
+import { useAppDispatch } from "../../hooks/useRedux";
 
-const bookings = [
-  {
-    id: "SAN101",
-    passenger: "Rahul Das",
-    route: "Kolkata → Durgapur",
-    driver: "Abcd",
-    fare: "₹450",
-    status: "Confirmed",
-  },
-  {
-    id: "SAN102",
-    passenger: "Priya Roy",
-    route: "Kolkata → Siliguri",
-    driver: "Abcd",
-    fare: "₹850",
-    status: "Pending",
-  },
-  {
-    id: "SAN103",
-    passenger: "Amit Paul",
-    route: "Howrah → Kolkata",
-    driver: "Abcd",
-    fare: "₹120",
-    status: "Completed",
-  },
-];
+import { getAdminDashboardStatsThunk } from "../../store/slice/adminDashboard.slice";
+import { getAdminBookingsThunk } from "../../store/slice/adminBooking.slice";
+
+import RecentBookings from "../../components/admin/dashboard/RecentBookings";
+import RideActivityChart from "../../components/admin/dashboard/RideActivityChart";
+import DashboardQuickActions from "../../components/admin/dashboard/DashboardQuickActions";
+import DashboardHeader from "../../components/admin/dashboard/DashboardHeader";
 
 const AdminDashboard = () => {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    const fetchDashboardData = () => {
+      dispatch(getAdminDashboardStatsThunk());
+
+      dispatch(
+        getAdminBookingsThunk({
+          page: 1,
+          limit: 5,
+          search: "",
+          status: "all",
+          paymentStatus: "all",
+        }),
+      );
+    };
+
+    // Initial API calls
+    fetchDashboardData();
+
+    // Refresh every 30 seconds
+    const interval = window.setInterval(fetchDashboardData, 30000);
+
+    return () => window.clearInterval(interval);
+  }, [dispatch]);
+
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "#F5F7FB" }}>
+    <Box
+      sx={{
+        width: "100%",
+        minHeight: "100vh",
+        mt: 8,
+        p: {
+          xs: 2,
+          sm: 3,
+          lg: 3.5,
+        },
+        bgcolor: "background.default",
+      }}
+    >
+      <DashboardHeader />
 
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
-
-        <Box sx={{ md: 4, mt: 9 }}>
-
-          <Grid container spacing={3} sx={{ mb: 3 }}>
-            {stats.map((stat) => (
-                <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={stat.title}>
-             
-                <Card
-                  elevation={0}
-                  sx={{
-                    border: "1px solid #E2E8F0",
-                    borderRadius: 3,
-                  }}
-                >
-                  <CardContent>
-                    <Typography color="text.secondary" variant="body2">
-                      {stat.title}
-                    </Typography>
-                    <Typography
-                      variant="h4"
-                      
-                      sx={{ mt: 1, color: "#172554" }}
-                    >
-                      {stat.value}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-
-          <Card
-            elevation={0}
-            sx={{ border: "1px solid #E2E8F0", borderRadius: 3 }}
+      {/* Ride Activity and Quick Actions */}
+      <Grid container spacing={2.5} sx={{ mb: 2.5 }}>
+        {/* Ride Activity Chart */}
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <Box
+            sx={{
+              height: "100%",
+              minHeight: 200,
+              bgcolor: "background.paper",
+              border: 1,
+              borderColor: "divider",
+              borderRadius: 3,
+              p: {
+                xs: 2,
+                sm: 2.5,
+              },
+            }}
           >
-            <CardContent>
-              {/* <Typography variant="h6" mb={2}>
-                Recent Bookings
-              </Typography> */}
-
-              <Box sx={{ overflowX: "auto" }}>
-                <Table sx={{ minWidth: 650 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Booking ID</TableCell>
-                      <TableCell>Passenger</TableCell>
-                      <TableCell>Route</TableCell>
-                      <TableCell>Driver</TableCell>
-                      <TableCell>Fare</TableCell>
-                      <TableCell>Status</TableCell>
-                    </TableRow>
-                  </TableHead>
-
-                  <TableBody>
-                    {bookings.map((booking) => (
-                      <TableRow key={booking.id} hover>
-                        <TableCell>{booking.id}</TableCell>
-                        <TableCell>{booking.passenger}</TableCell>
-                        <TableCell>{booking.route}</TableCell>
-                        <TableCell>{booking.driver}</TableCell>
-                        <TableCell>{booking.fare}</TableCell>
-                        <TableCell>
-                          <Chip
-                            label={booking.status}
-                            size="small"
-                            color={
-                              booking.status === "Confirmed"
-                                ? "success"
-                                : booking.status === "Pending"
-                                  ? "warning"
-                                  : "default"
-                            }
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+            {/* Chart Header */}
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: "center",
+                gap: 1.5,
+                mb: 2.5,
+              }}
+            >
+              {/* Icon */}
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 2,
+                  bgcolor: "primary.light",
+                  color: "primary.main",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <TrendingUp size={21} />
               </Box>
-            </CardContent>
-          </Card>
-        </Box>
-        <RideActivityChart />
-      </Box>
-      
+
+              {/* Heading */}
+              <Box>
+                <Typography variant="h6" color="text.primary">
+                  Ride Activity
+                </Typography>
+
+                <Typography variant="body2" color="text.secondary">
+                  Booking trends over time
+                </Typography>
+              </Box>
+
+              {/* Last 7 Days */}
+              <Chip
+                label="Last 7 Days"
+                size="small"
+                sx={{
+                  borderRadius: 2,
+                  bgcolor: "primary.light",
+                  px: 1,
+                  py: 0.5,
+                  color: "primary.main",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  ml: "auto",
+                }}
+              />
+            </Stack>
+
+            {/* Dynamic Chart */}
+            <RideActivityChart />
+          </Box>
+        </Grid>
+
+        {/* Quick Actions */}
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <DashboardQuickActions />
+        </Grid>
+      </Grid>
+
+      {/* Recent Bookings */}
+      <Grid container spacing={2.5}>
+        <Grid size={{ xs: 12 }}>
+          <RecentBookings />
+        </Grid>
+      </Grid>
     </Box>
-
   );
-}
-
+};
 
 export default AdminDashboard;

@@ -4,12 +4,17 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 import type {
+  DriverMyRide,
+  DriverMyRidesResponse,
+  DriverRideCategory,
   DriverState,
+  GetDriverMyRidesPayload,
   UpdateAvailabilityPayload,
 } from "../../types/interface/driver/driver.interface";
 import {
   completedRidefns,
   getDriverActiveRidefns,
+  getDriverAllRidefns,
   getDriverAvailabilityfns,
   getDriverRideRequestsfns,
   getRideRequestsAcceptfns,
@@ -49,6 +54,26 @@ const initialState: DriverState = {
   activeRideError: null,
   driverCoordinates: null,
   roadRoutes: {},
+
+  allRides: [],
+allRideCounts: {
+  all: 0,
+  upcoming: 0,
+  ongoing: 0,
+  completed: 0,
+  cancelled: 0,
+},
+pagination: {
+  currentPage: 1,
+  limit: 5,
+  totalRides: 0,
+  totalPages: 0,
+},
+selectedRideStatus: "all",
+allRidesLoading: false,
+allRidesError: null,
+allRideSearch: "",
+selectedAllRide: null,
 };
 
 export const updateAvailabilityThunk = createAsyncThunk<
@@ -231,6 +256,56 @@ export const rideCompletedThunk = createAsyncThunk(
   },
 );
 
+export const allRidesThunk = createAsyncThunk(
+  "driver/all-rides",
+  async (_, { rejectWithValue }) => {
+    try {
+      const result = await getDriverAllRidefns();
+
+      if (!result.success) {
+        return rejectWithValue(result.message);
+      }
+
+      return result.data;
+    } catch (error) {
+      return rejectWithValue(
+        error instanceof Error ? error.message : "Something went wrong",
+      );
+    }
+  },
+);
+
+
+ // <
+  //   DriverMyRidesResponse,
+  //   GetDriverMyRidesPayload | undefined,
+  //   { rejectValue: string }
+  // >
+export const getDriverAllRidesThunk = createAsyncThunk<
+  DriverMyRidesResponse,
+  GetDriverMyRidesPayload | undefined,
+  { rejectValue: string }
+>(
+  "driver/getDriverAllRides",
+  async (params, { rejectWithValue }) => {
+    try {
+      const response = await getDriverAllRidefns(params);
+
+      if (!response?.success) {
+        return rejectWithValue(
+          response?.message || "Failed to fetch all rides"
+        );
+      }
+
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || "Something went wrong while fetching all rides"
+      );
+    }
+  }
+);
+
 const driverSlice = createSlice({
   name: "driver",
   initialState,
@@ -253,6 +328,53 @@ const driverSlice = createSlice({
     ) => {
       state.driverCoordinates = action.payload;
     },
+
+    setSelectedRideStatus: (
+  state,
+  action: PayloadAction<DriverRideCategory>
+) => {
+  state.selectedRideStatus = action.payload;
+  state.pagination.currentPage = 1;
+},
+
+setAllRideSearch: (
+  state,
+  action: PayloadAction<string>
+) => {
+  state.allRideSearch = action.payload;
+  state.pagination.currentPage = 1;
+},
+
+setAllRidePage: (
+  state,
+  action: PayloadAction<number>
+) => {
+  state.pagination.currentPage = action.payload;
+},
+
+setSelectedAllRide: (
+  state,
+  action: PayloadAction<DriverMyRide | null>
+) => {
+  state.selectedAllRide = action.payload;
+},
+
+clearAllRideFilters: (state) => {
+  state.allRideSearch = "";
+  state.selectedRideStatus = "all";
+  state.pagination.currentPage = 1;
+},
+
+setPrev: (state) => {
+      state.pagination.currentPage = state.pagination.currentPage - 1;
+    },
+    setNext: (state) => {
+      state.pagination.currentPage = state.pagination.currentPage + 1;
+    },
+    setLimit: (state, action) => {
+      state.pagination.limit = action.payload;
+    },
+
   },
   extraReducers: (builder) => {
     builder
@@ -285,7 +407,6 @@ const driverSlice = createSlice({
           "driverRideRequestThunk function fulfilled state.rideRequests",
           state.rideRequests,
         );
-        
       })
       .addCase(driverRideRequestThunk.rejected, (state, action) => {
         console.log("driverRideRequestThunk function reject", action);
@@ -397,20 +518,45 @@ const driverSlice = createSlice({
         state.roadRoutes[action.payload.bookingId] = action.payload.coordinates;
       })
 
-      .addCase(rideCompletedThunk.pending, (state, action) => {
+      .addCase(rideCompletedThunk.pending, (state) => {
         // console.log("response in rideCompletedThunk fullfilled", action);
         state.isLoading = true;
         state.isError = null;
-        
       })
-      .addCase(rideCompletedThunk.fulfilled, (state, action) => {
-
-        console.log("response in rideCompletedThunk fullfilled", action);
+      .addCase(rideCompletedThunk.fulfilled, (state) => {
         state.isLoading = false;
-        state.isError = null;
+
+        if (state.activeRide) {
+          state.activeRide.status = "completed";
+        }
       })
 
-      
+      .addCase(rideCompletedThunk.rejected, (state, action) => {
+        state.isLoading = false;
+
+        state.isError = action?.payload as string;
+      })
+
+      .addCase(getDriverAllRidesThunk.pending, (state) => {
+  state.allRidesLoading = true;
+  state.allRidesError = null;
+})
+
+.addCase(getDriverAllRidesThunk.fulfilled, (state, action) => {
+
+  console.log("getDriverAllRidesThunk fulfilled", action.payload);
+  
+  state.allRidesLoading = false;
+
+  state.allRides = action.payload.data;
+  state.pagination = action.payload.pagination;
+})
+
+.addCase(getDriverAllRidesThunk.rejected, (state, action) => {
+  state.allRidesLoading = false;
+  state.allRidesError =
+    action.payload || "Failed to fetch all rides";
+});
   },
 });
 
@@ -419,6 +565,14 @@ export const {
   handleCloseDialog,
   setTotalSeats,
   setActiveDriverCoordinates,
+  setSelectedRideStatus,
+  setAllRideSearch,
+  setAllRidePage,
+  setSelectedAllRide,
+  clearAllRideFilters,
+  setLimit,
+  setNext,
+  setPrev,
 } = driverSlice.actions;
 
 export default driverSlice.reducer;

@@ -9,7 +9,8 @@ import type {
   DriverLocation,
   RideRequest,
 } from "../../types/interface/user/booking.interface";
-import { getUserRideBookingfns } from "../../api/api-function/ride.function";
+import { getUserCurrentBookingRidefns, getUserRideBookingfns } from "../../api/api-function/ride.function";
+import type { Coordinates } from "../../types/type/location.type";
 // import type { DriverLocation } from "../../types/interface/user/ride.interface";
 
 // const initialState: BookingState = {
@@ -27,8 +28,12 @@ const initialState: BookingState = {
   isError: false,
   driverLocation: null,
   activeBooking: null,
+  currentBooking: null,
 
   errorMessage: "",
+
+  routeCoordinates: [],
+  isRouteLoading: false,
 };
 
 export const getUserBookedRideThunk = createAsyncThunk(
@@ -43,6 +48,57 @@ export const getUserBookedRideThunk = createAsyncThunk(
     }
   },
 );
+
+export const getUserCurrentBookedRideThunk = createAsyncThunk(
+  "user/current-booked-ride",
+  async (_, { rejectWithValue }) => {
+    const response = await getUserCurrentBookingRidefns();
+    console.log("response in getUserCurrentBookingRide thunk", response);
+    if (response.success) {
+      return response;
+    } else {
+      return rejectWithValue(response);
+    }
+  },
+);
+
+export const fetchRoadRouteThunk = createAsyncThunk<
+  Coordinates[],
+  Coordinates[],
+  { rejectValue: string }
+>("booking/fetchRoadRoute", async (points, { rejectWithValue, signal }) => {
+  try {
+    // Leaflet coordinates: [latitude, longitude]
+    // OSRM coordinates: longitude,latitude
+    const coordinates = points.map(([lat, lng]) => `${lng},${lat}`).join(";");
+
+    const response = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson`,
+      { signal },
+    );
+
+    if (!response.ok) {
+      return rejectWithValue("Unable to fetch road route.");
+    }
+
+    const data = await response.json();
+
+    if (data.code !== "Ok" || !data.routes?.length) {
+      return rejectWithValue("No road route found.");
+    }
+
+    // Convert [longitude, latitude] into [latitude, longitude]
+    return data.routes[0].geometry.coordinates.map(
+      ([lng, lat]: [number, number]): Coordinates => [lat, lng],
+    );
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
+    }
+
+    return rejectWithValue("Road route request failed.");
+  }
+});
 
 const bookingSlice = createSlice({
   name: "booking",
@@ -63,7 +119,17 @@ const bookingSlice = createSlice({
     setBookingError: (state, action: PayloadAction<string>) => {
       state.errorMessage = action.payload;
     },
+
+    setBookingPaymentStatus: (state, action) => {
+      if (
+        state.activeBooking &&
+        String(state.activeBooking._id) === String(action.payload.bookingId)
+      ) {
+        state.activeBooking.paymentStatus = "paid";
+      }
+    },
   },
+
   extraReducers: (builder) => {
     builder
       //     .addCase(getUserBookedRideThunk.pending, (state) => {
@@ -122,11 +188,27 @@ const bookingSlice = createSlice({
 
         state.myBookings = action.payload.data || [];
 
-        const active = state.myBookings.find(
-          (booking) =>
-            booking.bookingStatus === "confirmed" ||
-            booking.bookingStatus === "ongoing",
-        );
+        // const active = state.myBookings.find(
+        //   (booking) =>
+        //     booking.bookingStatus === "confirmed" ||
+        //     booking.bookingStatus === "ongoing",
+        // );
+
+        const active =
+          state.myBookings.find(
+            (booking) =>
+              booking.bookingStatus === "confirmed" ||
+              booking.bookingStatus === "ongoing",
+          ) ||
+          state.myBookings.find(
+            (booking) => booking.bookingStatus === "completed",
+          );
+
+        state.activeBooking = active || null;
+
+        if (!active) {
+          state.errorMessage = "No booking found.";
+        }
 
         state.activeBooking = active || null;
 
@@ -138,7 +220,60 @@ const bookingSlice = createSlice({
         state.isLoading = false;
         state.isError = true;
         state.errorMessage = "Unable to load booking details.";
-      });
+      })
+
+      .addCase(fetchRoadRouteThunk.pending, (state) => {
+        state.isRouteLoading = true;
+      })
+      .addCase(fetchRoadRouteThunk.fulfilled, (state, action) => {
+        state.isRouteLoading = false;
+        state.routeCoordinates = action.payload;
+      })
+      .addCase(fetchRoadRouteThunk.rejected, (state) => {
+        state.isRouteLoading = false;
+        state.routeCoordinates = [];
+      })
+
+      .addCase(getUserCurrentBookedRideThunk.fulfilled, (state, action) => {
+        console.log("getUserCurrentBookedRideThunk response", action.payload);
+
+        state.isLoading = false;
+        state.isError = false;
+        state.errorMessage = "";
+
+        state.currentBooking = action.payload.data || [];
+
+        console.log("state.currentBooking", state.currentBooking);
+        
+
+        // const active = state.myBookings.find(
+        //   (booking) =>
+        //     booking.bookingStatus === "confirmed" ||
+        //     booking.bookingStatus === "ongoing",
+        // );
+
+        // const active =
+        //   state.myBookings.find(
+        //     (booking) =>
+        //       booking.bookingStatus === "confirmed" ||
+        //       booking.bookingStatus === "ongoing",
+        //   ) ||
+        //   state.myBookings.find(
+        //     (booking) => booking.bookingStatus === "completed",
+        //   );
+
+        // state.activeBooking = active || null;
+
+        // if (!active) {
+        //   state.errorMessage = "No active booking found.";
+        // }
+
+        // state.activeBooking = active || null;
+
+        // if (!active) {
+        //   state.errorMessage = "No active booking found.";
+        // }
+      })
   },
 });
 
@@ -147,5 +282,6 @@ export const {
   setActiveBooking,
   setDriverLocation,
   setBookingError,
+  setBookingPaymentStatus,
 } = bookingSlice.actions;
 export default bookingSlice.reducer;

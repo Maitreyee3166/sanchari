@@ -9,8 +9,8 @@ import {
   Typography,
 } from "@mui/material";
 
-import { Search, SlidersHorizontal } from "lucide-react";
-import UserTable from "../../components/admin/UserTable";
+import { Search, SlidersHorizontal, User } from "lucide-react";
+import UserTable from "../../components/admin/user/UserTable";
 
 const Users = () => {
   return (
@@ -22,35 +22,6 @@ const Users = () => {
         mt: "45px",
       }}
     >
-      {/* Page Header */}
-
-      {/* <Stack
-        direction={{ xs: "column", sm: "row" }}
-        sx={{marginBottom: 4, justifyContent: "space-between",
-        alignItems: "flex-start"}}
-        
-      >
-        <Box>
-          <Typography
-            variant="h4"
-            color="#172033"
-            sx={{letterSpacing: "-1px", fontWeight: 800}}
-          >
-            User Management
-          </Typography>
-
-          <Typography
-            color="#8490a3"
-            sx={{ mt: 0.7, fontWeight: 14}}
-
-          >
-            Manage and monitor your Sanchari passengers.
-          </Typography>
-        </Box>
-      </Stack> */}
-
-      {/* Main User Section */}
-
       <Paper
         elevation={0}
         sx={{
@@ -59,8 +30,6 @@ const Users = () => {
           overflow: "hidden",
         }}
       >
-        {/* Table Header */}
-
         <Box
           sx={{
             p: { xs: 2, md: 3 },
@@ -72,18 +41,36 @@ const Users = () => {
             sx={{ justifyContent: "space-between", alignItems: "center" }}
             spacing={2}
           >
-            <Box>
-              <Typography
-                sx={{ fontSize: 18, fontWeight: 750 }}
-                color="#172033"
-              >
-                All Passengers
-              </Typography>
-
-              <Typography color="#94a0b1" sx={{ fontSize: 13, marginTop: 1 }}>
-                A complete overview of registered users
-              </Typography>
-            </Box>
+            <Stack direction="row" sx={{ alignItems: "center", gap: 1.5 }}>
+              <Box>
+                <Box sx={{ display: "flex", gap: 2 }}>
+                  <Box
+                    sx={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 2,
+                      bgcolor: "primary.light",
+                      color: "primary.main",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <User size={22} />
+                  </Box>
+                  <Typography
+                    sx={{ fontSize: 18, fontWeight: 750 }}
+                    color="text.primary"
+                  >
+                    All Passengers
+                  </Typography>
+                </Box>
+                <Typography color="text.secondary" sx={{ fontSize: 13, ml: 7 }}>
+                  A complete overview of registered users
+                </Typography>
+              </Box>
+            </Stack>
 
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
               <TextField

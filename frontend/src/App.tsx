@@ -10,12 +10,12 @@ import theme from "./theme/theme";
 function App() {
   return (
     <>
-    <ThemeProvider theme={theme}>
+      <ThemeProvider theme={theme}>
         <CssBaseline />
         <Toaster richColors position="top-right" closeButton />
-    <Provider store={store}>
-      <RouterProvider router={routes} />
-      </Provider>
+        <Provider store={store}>
+          <RouterProvider router={routes} />
+        </Provider>
       </ThemeProvider>
     </>
   );

@@ -128,14 +128,6 @@ const Profile = () => {
         spacing={2}
         
       >
-        {/* <Box>
-          <Typography sx={{ fontSize: { xs: 24, md: 28 }, fontWeight: 800, color: "#0f172a" }}>
-            My Profile
-          </Typography>
-          <Typography sx={{ color: "#64748b", fontSize: 14, mt: 0.5 }}>
-            Manage your personal information and driver account.
-          </Typography>
-        </Box> */}
 
         {isEditing ? (
           <Stack direction="row" spacing={1}>

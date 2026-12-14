@@ -66,6 +66,7 @@ const router = express.Router();
 router.post(
   "/become-driver",
   authChek,
+  roleCheck("user"),
   projectImage.fields([
     { name: "licenseImage", maxCount: 1 },
     { name: "vehicleImage", maxCount: 1 },

@@ -102,16 +102,102 @@ export interface DriverLocation {
   longitude: number;
 }
 
+
+
+export interface Location {
+  address: string;
+  type: "Point";
+  coordinates: [number, number]; // [longitude, latitude]
+}
+
+export interface DriverDetails {
+  _id: string;
+  name: string;
+  email: string;
+  phone: string;
+  image: string;
+  isVerified: boolean;
+}
+
+export interface RideDetails {
+  _id: string;
+  driverId: string;
+  pickupLocation: Location;
+  dropLocation: Location;
+  departureTime: string;
+  totalSeats: number;
+  availableSeats: number;
+  status: "scheduled" | "in-progress" | "completed" | "cancelled";
+  driverCompletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RideRequestDetails {
+  _id: string;
+  passengerId: string;
+  driverId: string;
+  rideId: string;
+  pickupLocation: Location;
+  dropLocation: Location;
+  departureTime: string;
+  seatsRequested: number;
+  fare: number;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentDetails {
+  _id?: string;
+  paymentStatus: "pending" | "processing" | "paid" | "failed";
+  paymentMethod?: string | null;
+  paidAt?: string | null;
+}
+
+export interface CurrentBooking {
+  _id: string;
+  passengerId: string;
+  rideId: RideDetails;
+  rideRequestId: RideRequestDetails;
+  driver: DriverDetails | null;
+  seatsBooked: number;
+  fare: number;
+  bookingStatus: "confirmed" | "completed" | "cancelled";
+  paymentStatus: "pending" | "processing" | "paid" | "failed";
+  paymentMethod: string | null;
+  paidAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  tripCompletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// export interface CurrentBookingResponse {
+  
+//   data: CurrentBooking | null;
+// }
+
+
 export interface BookingState {
   bookingRequests: RideRequest[];
   myBookings: Booking[];
+  currentBooking: CurrentBooking | null;
   selectedBooking: Booking | null;
   isLoading: boolean;
   isError: boolean;
   driverLocation: DriverLocation | null;
   activeBooking: Booking | null;
   errorMessage: string;
+
+  routeCoordinates: [number, number][];
+isRouteLoading: boolean;
 }
+
+
+
 
 // interface BookingState {
 //   bookingRequests: RideRequest[];

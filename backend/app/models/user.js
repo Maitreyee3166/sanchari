@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-const UserSchema = new Schema(
+const userSchema = new Schema(
   {
     name: {
       type: String,
@@ -36,10 +36,9 @@ const UserSchema = new Schema(
       default: "user",
     },
 
-    refreshToken: { 
+    refreshToken: {
       type: String,
-      default: ""
-
+      default: "",
     },
 
     isVerified: {
@@ -56,6 +55,21 @@ const UserSchema = new Schema(
       type: Boolean,
       default: false,
     },
+
+    
+wallet: {
+  coins: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  totalEarned: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+},
+
   },
   {
     timestamps: true,
@@ -63,5 +77,5 @@ const UserSchema = new Schema(
   },
 );
 
-const UserModel = mongoose.model("user", UserSchema);
+const UserModel = mongoose.model("User", userSchema);
 module.exports = UserModel;

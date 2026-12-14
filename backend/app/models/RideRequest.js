@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
+const Schema = mongoose.Schema;
 
-const rideRequestSchema = new mongoose.Schema(
+
+const rideRequestSchema = new Schema(
   {
     passengerId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -84,4 +86,6 @@ const rideRequestSchema = new mongoose.Schema(
 
 rideRequestSchema.index({ pickupLocation: "2dsphere" });
 
-module.exports = mongoose.model("RideRequest", rideRequestSchema);
+
+const RideRequestModel = mongoose.model("rideRequest", rideRequestSchema);
+module.exports = RideRequestModel;

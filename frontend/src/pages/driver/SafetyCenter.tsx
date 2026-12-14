@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Alert,
@@ -21,20 +20,15 @@ import {
 import {
   AlertTriangle,
   Ambulance,
-  ArrowUpRight,
-  CheckCircle2,
-  ChevronRight,
   FileText,
   Flame,
   HeartPulse,
-  LifeBuoy,
   MapPin,
   Phone,
   Plus,
   ShieldAlert,
   ShieldCheck,
   Siren,
-  UserRound,
 } from "lucide-react";
 
 interface SafetyReport {
@@ -124,16 +118,6 @@ const SafetyCenter = () => {
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 }, bgcolor: "#f8fafc", minHeight: "100vh", mt: "45px" }}>
-      {/* Header */}
-      {/* <Box sx={{ mb: 3 }}>
-        <Typography sx={{ fontSize: { xs: 24, md: 28 }, fontWeight: 800, color: "#0f172a" }}>
-          Safety Center
-        </Typography>
-        <Typography sx={{ color: "#64748b", fontSize: 14, mt: 0.5 }}>
-          Your safety matters. Get help, report incidents and stay protected.
-        </Typography>
-      </Box> */}
-
       {/* Safety Alert */}
       <Alert
         severity="success"

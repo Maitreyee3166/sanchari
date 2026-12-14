@@ -7,7 +7,6 @@ import {
   CardContent,
   Chip,
   TextField,
-  InputAdornment,
   MenuItem,
   Table,
   TableBody,
@@ -19,7 +18,6 @@ import {
 } from "@mui/material";
 
 import {
-  Search,
   Plus,
   AlertCircle,
   CheckCircle,
@@ -90,94 +88,22 @@ const DriverComplaints = () => {
     <Box className="p-4 md:p-7 space-y-6">
 
       {/* Header */}
-      <Box className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        {/* <Box>
-          <Typography variant="h4" color="#102A27">
-            My Complaints
-          </Typography>
-          <Typography color="text.secondary">
-            Manage and track your reported issues.
-          </Typography>
-        </Box> */}
-
-        <Button
-          variant="contained"
-          startIcon={<Plus size={18} />}
-          sx={{
-            bgcolor: "#059669",
-            borderRadius: "10px",
-            textTransform: "none",
-            px: 2.5,
-            py: 1.2,
-            mt: 3,
-            "&:hover": { bgcolor: "#047857" },
-          }}
-        >
-          Submit Complaint
-        </Button>
-      </Box>
-
-      {/* Statistics */}
-      <Box className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-
-        {[
-          {
-            title: "Total Complaints",
-            count: "12",
-            icon: <MessageSquare />,
-            color: "#0D9488",
-          },
-          {
-            title: "Pending",
-            count: "03",
-            icon: <Clock />,
-            color: "#D97706",
-          },
-          {
-            title: "In Progress",
-            count: "04",
-            icon: <AlertCircle />,
-            color: "#2563EB",
-          },
-          {
-            title: "Resolved",
-            count: "05",
-            icon: <CheckCircle />,
-            color: "#059669",
-          },
-        ].map((item) => (
-          <Card
-            key={item.title}
-            elevation={0}
-            sx={{
-              border: "1px solid #E5E7EB",
-              borderRadius: "16px",
-            }}
-          >
-            <CardContent className="flex items-center justify-between">
-              <Box>
-                <Typography color="text.secondary" >
-                  {item.title}
-                </Typography>
-                <Typography variant="h4" >
-                  {item.count}
-                </Typography>
-              </Box>
-
-              <Box
-                sx={{
-                  bgcolor: `${item.color}15`,
-                  color: item.color,
-                  p: 1.5,
-                  borderRadius: "12px",
-                }}
-              >
-                {item.icon}
-              </Box>
-            </CardContent>
-          </Card>
-        ))}
-      </Box>
+      <Box className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4 mt-8">
+  <Button
+    variant="contained"
+    startIcon={<Plus size={18} />}
+    sx={{
+      bgcolor: "#059669",
+      borderRadius: "10px",
+      textTransform: "none",
+      px: 2.5,
+      py: 1.2,
+      "&:hover": { bgcolor: "#047857" },
+    }}
+  >
+    Submit Complaint
+  </Button>
+</Box>
 
       {/* Complaint History */}
       <Card

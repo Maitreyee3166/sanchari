@@ -28,7 +28,7 @@ import {
   registerSocketListeners,
   removeSocketListeners,
 } from "../../socket/socketListeners";
-import { socket } from "../../socket/socket";
+import socket from "../../socket/socket";
 
 const refreshToken = Cookie.get("refreshToken");
 const role = Cookie.get("role");

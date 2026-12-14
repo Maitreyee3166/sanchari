@@ -39,7 +39,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 app.use((req, res, next) => {
-  console.log("🔥 REQUEST RECEIVED:", req.method, req.originalUrl);
+  console.log("REQUEST RECEIVED:", req.method, req.originalUrl);
   next();
 });
 
@@ -65,7 +65,7 @@ app.use(
     },
   }),
 );
-app.use("/api", routes);
+app.use("/", routes);
 app.use((req, res) => {
   res.status(404).json({
     success: false,

@@ -10,5 +10,3 @@ const DriverProtect = () => {
 }
 
 export default DriverProtect;
-
-

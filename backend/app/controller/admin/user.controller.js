@@ -1,4 +1,5 @@
-const User = require("../../models/user");
+const Ride = require("../../models/Ride");
+const User = require("../../models/User");
 const httpStatusCode = require("../../utils/httpStatusCode");
 
 class UserController {
@@ -73,51 +74,53 @@ class UserController {
     }
   }
 
+  // async softDeleteUser(req, res) {
+  //   try {
+  //     const { id } = req.params;
+
+  //     if (!mongoose.Types.ObjectId.isValid(id)) {
+  //       return res.status(httpStatusCode.BAD_REQUEST).json({
+  //         success: false,
+  //         message: "Invalid user ID",
+  //       });
+  //     }
+
+  //     const user = await User.findById(id);
+
+  //     if (!user) {
+  //       return res.status(httpStatusCode.NOT_FOUND).json({
+  //         success: false,
+  //         message: "User not found",
+  //       });
+  //     }
+
+  //     if (user.isDelete) {
+  //       return res.status(httpStatusCode.BAD_REQUEST).json({
+  //         success: false,
+  //         message: "User is already deleted",
+  //       });
+  //     }
+
+  //     const deletedUser = await User.findByIdAndUpdate(
+  //       id,
+  //       { $set: { isDelete: true } },
+  //       { new: true, runValidators: true }
+  //     );
+
+  //     return res.status(httpStatusCode.OK).json({
+  //       success: true,
+  //       message: "User deleted successfully",
+  //       data: deletedUser,
+  //     });
+  //   } catch (error) {
+  //     return res.status(httpStatusCode.SERVER_ERROR).json({
+  //       success: false,
+  //       message: error.message,
+  //     });
+  //   }
+  // } 
+  
   async deleteUser(req, res) {
-    try {
-      const { id } = req.params;
-
-      if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(httpStatusCode.BAD_REQUEST).json({
-          success: false,
-          message: "Invalid user ID",
-        });
-      }
-
-      const user = await User.findById(id);
-
-      if (!user) {
-        return res.status(httpStatusCode.NOT_FOUND).json({
-          success: false,
-          message: "User not found",
-        });
-      }
-
-      if (user.isDelete) {
-        return res.status(httpStatusCode.BAD_REQUEST).json({
-          success: false,
-          message: "User is already deleted",
-        });
-      }
-
-      const deletedUser = await User.findByIdAndUpdate(
-        id,
-        { $set: { isDelete: true } },
-        { new: true, runValidators: true }
-      );
-
-      return res.status(httpStatusCode.OK).json({
-        success: true,
-        message: "User deleted successfully",
-        data: deletedUser,
-      });
-    } catch (error) {
-      return res.status(httpStatusCode.SERVER_ERROR).json({
-        success: false,
-        message: error.message,
-      });
-    }
-  } async deleteUser(req, res) {
     try {
       const { id } = req.params;
 

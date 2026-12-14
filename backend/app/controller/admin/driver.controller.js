@@ -1,9 +1,9 @@
-const User = require("../../models/user");
-const DriverApplication = require("../../models/driverApplication");
+const User = require("../../models/User");
+const DriverApplication = require("../../models/DriverApplication");
 const httpStatusCode = require("../../utils/httpStatusCode");
 const mongoose = require("mongoose");
 
-class DriverController {
+class AdminDriverController {
   async allDrivers(req, res) {
     try {
       const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -38,19 +38,13 @@ class DriverController {
         },
         {
           $facet: {
-            metadata: [
-              { $count: "totalDrivers" },
-            ],
-            data: [
-              { $skip: skip },
-              { $limit: limit },
-            ],
+            metadata: [{ $count: "totalDrivers" }],
+            data: [{ $skip: skip }, { $limit: limit }],
           },
         },
       ]);
 
-      const totalUsers =
-        allDrivers[0]?.metadata[0]?.totalDrivers || 0;
+      const totalUsers = allDrivers[0]?.metadata[0]?.totalDrivers || 0;
 
       const totalPages = Math.ceil(totalUsers / limit);
 
@@ -75,65 +69,64 @@ class DriverController {
     }
   }
 
-
   async getDriverApplicationById(req, res) {
-  try {
-    const { userId } = req.params;
+    try {
+      const { userId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
-      return res.status(400).json({
+      if (!mongoose.Types.ObjectId.isValid(userId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid user ID",
+        });
+      }
+
+      const driver = await User.aggregate([
+        {
+          $match: {
+            _id: new mongoose.Types.ObjectId(userId),
+          },
+        },
+        {
+          $lookup: {
+            from: DriverApplication.collection.name,
+            localField: "_id",
+            foreignField: "userId",
+            as: "application",
+          },
+        },
+        {
+          $unwind: {
+            path: "$application",
+            preserveNullAndEmptyArrays: false,
+          },
+        },
+        {
+          $project: {
+            password: 0,
+            refreshToken: 0,
+          },
+        },
+      ]);
+
+      if (!driver.length) {
+        return res.status(404).json({
+          success: false,
+          message: "Driver application not found",
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Driver application fetched successfully",
+        data: driver[0],
+      });
+    } catch (error) {
+      return res.status(500).json({
         success: false,
-        message: "Invalid user ID",
+        message: error.message,
       });
     }
-
-    const driver = await User.aggregate([
-      {
-        $match: {
-          _id: new mongoose.Types.ObjectId(userId),
-        },
-      },
-      {
-        $lookup: {
-          from: DriverApplication.collection.name,
-          localField: "_id",
-          foreignField: "userId",
-          as: "application",
-        },
-      },
-      {
-        $unwind: {
-          path: "$application",
-          preserveNullAndEmptyArrays: false,
-        },
-      },
-      {
-        $project: {
-          password: 0,
-          refreshToken: 0,
-        },
-      },
-    ]);
-
-    if (!driver.length) {
-      return res.status(404).json({
-        success: false,
-        message: "Driver application not found",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Driver application fetched successfully",
-      data: driver[0],
-    });
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
   }
-}
 
   async verifyDriverApplication(req, res) {
     try {
@@ -181,6 +174,20 @@ class DriverController {
         return res.status(404).json({
           success: false,
           message: "Associated user not found",
+        });
+      }
+
+      if (user.application.status === "approved" || user.isVerified) {
+        return res.status(400).json({
+          success: false,
+          message: "This driver application has already been approved",
+        });
+      }
+
+      if (user.application.status === "rejected" || !user.isVerified) {
+        return res.status(400).json({
+          success: false,
+          message: "This driver application has already been rejected",
         });
       }
 
@@ -240,7 +247,6 @@ class DriverController {
       });
     }
   }
-
 }
 
-module.exports = new DriverController();
+module.exports = new AdminDriverController();

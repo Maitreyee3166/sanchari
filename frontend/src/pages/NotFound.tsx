@@ -1,6 +1,5 @@
-
 import { useLottie } from "lottie-react";
-import notFound from "../services/json/NotFound.json";
+import notFound from "../services/json/notFound/NotFound.json";
 
 const NotFound = () => {
 

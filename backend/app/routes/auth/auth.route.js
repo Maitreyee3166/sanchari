@@ -12,7 +12,7 @@ const router = express.Router();
 
 /**
  * @swagger
- * /api/auth/register:
+ * /auth/register:
  *   post:
  *     summary: Register
  *     description: User Register.
@@ -54,7 +54,7 @@ router.post("/register", projectImage.single("image"), validate(userregisterSche
 
 /**
  * @swagger
- * /api/auth/verify-email:
+ * /auth/verify-email:
  *   post:
  *     summary: Verify user email using OTP
  *     description: verify user email using OTP send in email.
@@ -90,7 +90,7 @@ router.post("/verify-email", authController.verifyEmail);
 
 /**
  * @swagger
- * /api/auth/resend-otp:
+ * /auth/resend-otp:
  *   post:
  *     summary: Resend OTP in Email
  *     description: OTP send in Email.
@@ -122,7 +122,7 @@ router.post("/resend-otp", authController.resendOTP);
 
 /**
  * @swagger
- * /api/auth/forgot-password:
+ * /auth/forgot-password:
  *   post:
  *     summary: Reset OTP 
  *     description: Reset OTP send in Email.
@@ -154,7 +154,7 @@ router.post("/forgot-password", authController.forgotPassword);
 
 /**
  * @swagger
- * /api/auth/reset-password:
+ * /auth/reset-password:
  *   post:
  *     summary: Password Reset
  *     description: Reset Password.
@@ -191,7 +191,7 @@ router.post("/reset-password", authController.resetPassword);
 
 /**
  * @swagger
- * /api/auth/login:
+ * /auth/login:
  *   post:
  *     summary: Login
  *     description: Login. 
@@ -223,7 +223,7 @@ router.post("/login", validate(loginSchema), authController.login);
 
 /**
  * @swagger
- * /api/auth/refresh-token:
+ * /auth/refresh-token:
  *   post:
  *     summary: New access token
  *     tags:
@@ -242,18 +242,7 @@ router.post("/login", validate(loginSchema), authController.login);
  *     responses:
  *       200:
  *         description: Access token refreshed successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string                 
- *                 accessToken:
- *                   type: string                  
+ *            
  *       401:
  *         description: Invalid or expired refresh token
  *
@@ -264,7 +253,7 @@ router.post("/refresh-token", authController.refreshToken);
 
 /**
  * @swagger
- * /api/auth/logout:
+ * /auth/logout:
  *   post:
  *     summary: Logout
  *     description: Logs out the authenticated user by invalidating their refresh token.

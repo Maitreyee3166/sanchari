@@ -1,7 +1,8 @@
 
 const mongoose = require("mongoose");
+const Schema = mongoose.Schema;
 
-const paymentSchema = new mongoose.Schema(
+const paymentSchema = new Schema(
   {
     bookingId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -59,6 +60,11 @@ const paymentSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    couponId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Coupon",
+  default: null,
+},
   },
   {
     timestamps: true,
@@ -66,4 +72,5 @@ const paymentSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Payment", paymentSchema);
+const PaymentModel = mongoose.model("Payment", paymentSchema);
+module.exports = PaymentModel;

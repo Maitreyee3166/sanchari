@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
+const Schema = mongoose.Schema;
 
-const driverAvailabilitySchema = new mongoose.Schema(
+const driverAvailabilitySchema = new Schema(
   {
     driverId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -55,7 +56,9 @@ driverAvailabilitySchema.index({
   currentLocation: "2dsphere",
 });
 
-module.exports = mongoose.model(
+
+const DriverAvailabilityModel = mongoose.model(
   "DriverAvailability",
   driverAvailabilitySchema
 );
+module.exports = DriverAvailabilityModel;

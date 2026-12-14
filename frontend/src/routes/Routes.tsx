@@ -29,8 +29,9 @@ import DriverComplaints from "../pages/driver/DriverComplaints";
 import AuthenticationProtect from "../components/auth/AuthenticationProtect";
 import AdminProtect from "../components/admin/AdminProtect";
 import DriverProtect from "../components/driver/DriverProtect";
-import MyBookedRide from "../components/user/MyBookedRide";
+import MyBookedRide from "../pages/user/MyBookedRide";
 import DriverActiveRide from "../components/driver/DriverActiveRide";
+import HelpSupport from "../pages/driver/HelpSupport";
 
 const routes = createBrowserRouter([
 
@@ -63,14 +64,6 @@ const routes = createBrowserRouter([
         path: "/my-booked-ride",
         element: <MyBookedRide />,
       },
-      // {
-      //   path: "/cart",
-      //   element: <Cart />,
-      // },
-      // {
-      //   path: "settings",
-      //   element: <Settings />,
-      // },
     ],
   },
 
@@ -180,6 +173,11 @@ const routes = createBrowserRouter([
                 path: "safety-center",
                 element: <SafetyCenter />,
               },
+              {
+                path: "/driver/support",
+                element: <HelpSupport />,
+              },
+              
               {
                 path: "complaints",
                 element: <DriverComplaints />,

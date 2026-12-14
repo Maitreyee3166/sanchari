@@ -1,4 +1,4 @@
-const User = require("../../models/user");
+const User = require("../../models/User");
 const httpStatusCode = require("../../utils/httpStatusCode");
 const sendEmail = require("../../utils/sendEmail");
 const crypto = require("crypto");

@@ -1,87 +1,95 @@
 
-
 import {
   Box,
   InputAdornment,
   MenuItem,
   Paper,
-  Select,
   Stack,
   TextField,
   Typography,
-
 } from "@mui/material";
 
 import {
   Search,
   SlidersHorizontal,
+  User,
 } from "lucide-react";
-import DriverTable from "../../components/admin/DriverTable";
+
+import DriverTable from "../../components/admin/user/DriverTable";
 
 const Drivers = () => {
-  
   return (
     <Box
       sx={{
         p: { md: 3 },
-        bgcolor: "#f8fafc",
+        bgcolor: "background.default",
         minHeight: "100vh",
         mt: "45px",
-      
       }}
     >
-      {/* Header */}
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-        spacing={2}
-      >
-        {/* <Box>
-          <Typography variant="h4" color="#0f172a">
-            Drivers Management
-          </Typography>
-          <Typography color="text.secondary">
-            Manage and monitor all registered drivers.
-          </Typography>
-        </Box> */}
-      </Stack>
-
-      {/* Statistics */}
-      
-
       {/* Drivers Table */}
       <Paper
         elevation={0}
         sx={{
-          border: "1px solid #e2e8f0",
-          bgcolor: "#fff",
+          border: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
           overflow: "hidden",
         }}
       >
         <Box
           sx={{
             p: { xs: 2, md: 3 },
-            borderBottom: "1px solid #edf0f5",
+            borderBottom: 1,
+            borderColor: "divider",
           }}
         >
-           <Stack
-            direction={{ xs: "column", md: "row" }}
-            sx={{ justifyContent: "space-between", alignItems: "center" }}
-            spacing={2}
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            sx={{
+              alignItems: { xs: "stretch", sm: "center" },
+              justifyContent: "space-between",
+              gap: 2,
+            }}
           >
-          <Box>
-            <Typography sx={{ fontSize: 18, fontWeight: 750 }}
-                color="#172033">All Drivers</Typography>
-            <Typography color="#94a0b1" sx={{ fontSize: 13, marginTop: 1 }}>
-              View and manage registered drivers.
-            </Typography>
-          </Box>
+            <Stack direction="row" sx={{ alignItems: "center", gap: 2 }}>
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 2,
+                  bgcolor: "primary.light",
+                  color: "primary.main",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <User size={22} />
+              </Box>
 
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+              <Box>
+                <Typography
+                  sx={{ fontSize: 18, fontWeight: 750 }}
+                  color="text.primary"
+                >
+                  All Drivers
+                </Typography>
+
+                <Typography
+                  color="text.secondary"
+                  sx={{ fontSize: 13, mt: 1 }}
+                >
+                  View and manage registered drivers.
+                </Typography>
+              </Box>
+            </Stack>
+
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1.5}
+            >
               <TextField
                 size="small"
                 placeholder="Search name, email, phone..."
@@ -89,7 +97,7 @@ const Drivers = () => {
                   minWidth: { sm: 270 },
                   "& .MuiOutlinedInput-root": {
                     borderRadius: 2,
-                    bgcolor: "#fafbfd",
+                    bgcolor: "action.hover",
                     fontSize: 13,
                   },
                 }}
@@ -97,39 +105,45 @@ const Drivers = () => {
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <Search size={18} color="#94a3b8" />
+                        <Search size={18} color="currentColor" />
                       </InputAdornment>
                     ),
                   },
                 }}
               />
 
-              <Select
+              <TextField
+                select
                 size="small"
-                value={status}
+                defaultValue="All"
                 sx={{
                   minWidth: 145,
-                  borderRadius: 2,
-                  bgcolor: "#fafbfd",
-                  fontSize: 13,
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: 2,
+                    bgcolor: "action.hover",
+                    fontSize: 13,
+                  },
                 }}
-                startAdornment={
-                  <InputAdornment position="start">
-                    <SlidersHorizontal size={16} color="#64748b" />
-                  </InputAdornment>
-                }
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SlidersHorizontal size={16} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
               >
                 <MenuItem value="All">All Status</MenuItem>
                 <MenuItem value="Active">Active</MenuItem>
                 <MenuItem value="Pending">Pending</MenuItem>
                 <MenuItem value="Blocked">Blocked</MenuItem>
-              </Select>
+              </TextField>
             </Stack>
-            </Stack>
+          </Stack>
         </Box>
 
         {/* Table */}
-
         <DriverTable />
       </Paper>
     </Box>

@@ -1,6 +1,6 @@
 
 import { addNotification } from "../store/slice/notification.slice";
-import { socket } from "./socket";
+import socket from "./socket";
 
 const notificationEvents = [
   "rideRequestReceived",

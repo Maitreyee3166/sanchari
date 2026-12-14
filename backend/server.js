@@ -1,28 +1,3 @@
-// require("dotenv").config();
-
-// const app = require("./app/utils/app.js");
-
-// const connectDB = require("./app/config/db.js");
-
-// const PORT = process.env.PORT || 6899;
-
-// const startServer = async () => {
-//   await connectDB();
-
-//   app.listen(PORT, () => {
-//     console.log("Server Started Successfully");
-//     console.log(`API: http://localhost:${PORT}`);
-//     console.log(`Swagger: http://localhost:${PORT}/api-docs`);
-//   });
-// };
-
-// startServer();
-
-
-
-
-
-
 require("dotenv").config();
 
 const http = require("http");
@@ -64,47 +39,6 @@ app.set("io", io);
 
 // Authenticate every socket connection
 io.use(socketAuth);
-
-// io.on("connection", (socket) => {
-//   console.log("Socket connected:", socket.user.id);
-
-//   // Join the user's personal room
-//   socket.join(`user:${socket.user.id}`);
-
-//   socket.on("disconnect", () => {
-//     console.log("Socket disconnected:", socket.user.id);
-//   });
-// });
-
-// io.on("connection", (socket) => {
-//   console.log("Socket connected:", socket.user.id);
-
-//   const room = `user:${socket.user.id}`;
-
-//   socket.join(room);
-
-//   console.log("Joined room:", room);
-//   console.log("Socket rooms:", [...socket.rooms]);
-
-//   socket.on("disconnect", () => {
-//     console.log("Socket disconnected:", socket.user.id);
-//   });
-// });
-
-// io.on("connection", (socket) => {
-//   console.log("Socket connected:", socket.user.id);
-//   console.log("User role:", socket.user.role);
-
-//   const room = `user:${socket.user.id}`;
-
-//   socket.join(room);
-
-//   console.log("Joined room:", room);
-
-//   socket.on("disconnect", () => {
-//     console.log("Socket disconnected:", socket.user.id);
-//   });
-// });
 
 
 io.on("connection", (socket) => {
