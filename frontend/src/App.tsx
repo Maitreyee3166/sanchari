@@ -11,11 +11,12 @@ import SocketInitializer from "./components/SocketInitializer";
 function App() {
   return (
     <>
-    <SocketInitializer />
+    
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <Toaster richColors position="top-right" closeButton />
         <Provider store={store}>
+          <SocketInitializer />
           <RouterProvider router={routes} />
         </Provider>
       </ThemeProvider>
