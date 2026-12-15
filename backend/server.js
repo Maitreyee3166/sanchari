@@ -171,6 +171,7 @@ const io = new Server(server, {
   },
 });
 
+
 // Make Socket.IO accessible inside controllers.
 app.set("io", io);
 
