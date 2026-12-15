@@ -1,7 +1,6 @@
 
 import {
   Avatar,
-  Box,
   Chip,
   CircularProgress,
   IconButton,

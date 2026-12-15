@@ -1,12 +1,10 @@
 import {
   ChevronRight,
-  Cross,
   LinkIcon,
   Mail,
   MapPin,
   MessageCircle,
   UserRound,
-  Users,
   X,
 } from "lucide-react";
 import { BsInstagram, BsYoutube } from "react-icons/bs";

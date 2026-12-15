@@ -15,7 +15,6 @@ const VerifyEmailForm = () => {
     const { isLoading, isError, verifyEmail } = useAppSelector((state) => state.auth)
   const {
     register,
-    reset,
     handleSubmit,
     formState: { errors },
   } = useForm<{ otp: string }>({
@@ -52,7 +51,7 @@ const VerifyEmailForm = () => {
 
   const resentotp = async () => {
 
-    const response = await dispatch(resendOtpUserThunk(verifyEmail));
+    await dispatch(resendOtpUserThunk(verifyEmail));
   //  dispatch(handleAuthModeChange("VERIFY_EMAIL"));
   };
 

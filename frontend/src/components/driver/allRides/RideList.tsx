@@ -24,17 +24,13 @@ import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 
 import {
   clearAllRideFilters,
-  getDriverAllRidesThunk,
   setSelectedAllRide,
 } from "../../../store/slice/driver.slice";
 
 import {
   formatDate,
   formatTime,
-  getDepartureTime,
-  getDropAddress,
   getPassengerName,
-  getPickupAddress,
   getStatusLabel,
   statusStyles,
 } from "../../../services/helper/driverRide.utils";
@@ -44,11 +40,11 @@ const RideList = () => {
 
   const {
     allRides,
-    pagination,
-    selectedRideStatus,
+    // pagination,
+    // selectedRideStatus,
     allRidesLoading,
     allRidesError,
-    allRideSearch,
+    // allRideSearch,
   } = useAppSelector((state) => state.driver);
 
   const handleViewDetails = (rideId: string) => {
@@ -62,16 +58,16 @@ const RideList = () => {
 
   console.log("selectedRideStatus", allRides);
   
-  const handleRetry = () => {
-    dispatch(
-      getDriverAllRidesThunk({
-        status: selectedRideStatus,
-        search: allRideSearch.trim(),
-        page: pagination.currentPage,
-        limit: pagination.limit,
-      })
-    );
-  };
+  // const handleRetry = () => {
+  //   dispatch(
+  //     getDriverAllRidesThunk({
+  //       status: selectedRideStatus,
+  //       search: allRideSearch.trim(),
+  //       page: pagination.currentPage,
+  //       limit: pagination.limit,
+  //     })
+  //   );
+  // };
 
 return (
 <>
@@ -82,7 +78,7 @@ return (
         const status = ride.rideCategory || "unknown";
         const style = statusStyles[status] || statusStyles.unknown;
         const passengerName = getPassengerName(ride);
-        const departureTime = getDepartureTime(ride);
+        // const departureTime = getDepartureTime(ride);
 
         return (
           <Paper

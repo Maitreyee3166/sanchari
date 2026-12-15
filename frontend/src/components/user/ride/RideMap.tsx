@@ -13,8 +13,6 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-import { useAppSelector } from "../../../hooks/useRedux";
-
 import type {
   MatchingRide,
   NearbyDriver,

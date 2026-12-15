@@ -54,7 +54,8 @@ const adminDashboardSlice = createSlice({
       })
       .addCase(getAdminDashboardStatsThunk.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action?.payload?.message as string;
+        // state.error = action?.payload?.message as string;
+        state.error = action?.payload as string;
       });
   },
 });

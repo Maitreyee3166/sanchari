@@ -2,12 +2,12 @@ import { NavLink } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../hooks/useRedux";
 import {
   handleOpenAuthDialog,
-  logoutUserThunk,
+  // logoutUserThunk,
 } from "../../store/slice/auth.slice";
 import AuthDialog from "../../components/auth/AuthDialog";
 import { Badge, Button, IconButton } from "@mui/material";
-import Cookies from "js-cookie";
-import { toast } from "sonner";
+// import Cookies from "js-cookie";
+// import { toast } from "sonner";
 import ProfileDropdown from "../../components/ProfileDropdown";
 import { Bell } from "lucide-react";
 import NotificationDropdown from "../../components/NotificationDropdown";
@@ -23,18 +23,18 @@ const Navbar = () => {
     (state) => state.notification,
   )
 
-  const logout = async () => {
-    const refreshToken = Cookies.get("refreshToken");
-    if (refreshToken) {
-      const response = await dispatch(logoutUserThunk(refreshToken)).unwrap();
-      console.log("logout response", response);
-      if (response?.success) {
-        toast.success(response?.message);
-      } else {
-        toast.error(response?.message);
-      }
-    }
-  };
+  // const logout = async () => {
+  //   const refreshToken = Cookies.get("refreshToken");
+  //   if (refreshToken) {
+  //     const response = await dispatch(logoutUserThunk(refreshToken)).unwrap();
+  //     console.log("logout response", response);
+  //     if (response?.success) {
+  //       toast.success(response?.message);
+  //     } else {
+  //       toast.error(response?.message);
+  //     }
+  //   }
+  // };
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `text-xl font-medium transition-colors cursor-pointer ${
       isActive ? "text-yellow-400" : "text-white hover:text-emerald-300"

@@ -1,7 +1,6 @@
 import {
   MapPin,
   User,
-  CheckCircle,
 } from "lucide-react";
 
 import { useAppSelector } from "../../../hooks/useRedux";

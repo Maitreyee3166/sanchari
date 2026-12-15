@@ -1,4 +1,4 @@
-import { Box, Button, CircularProgress, Typography } from "@mui/material";
+import { Box, Button, CircularProgress } from "@mui/material";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 
@@ -17,8 +17,6 @@ const ResetPassForm = () => {
 
   const {
     register,
-    reset,
-    getValues,
     handleSubmit,
     formState: { errors },
   } = useForm<ResetPasswordPayload>({

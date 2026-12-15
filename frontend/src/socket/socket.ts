@@ -1,19 +1,6 @@
-// import { io } from "socket.io-client";
-// import Cookie from "js-cookie";
-
-// export const socket = io("http://localhost:3007", {
-//   autoConnect: false,
-//   auth: (callback) => {
-//     callback({
-//       token: Cookie.get("accessToken"),
-//     });
-//   },
-// });
-
-
 import { io } from "socket.io-client";
 
-const socket = io("http://localhost:3007", {
+const socket = io(import.meta.env.VITE_SOCKET_URL, {
   autoConnect: false,
   withCredentials: true,
 });

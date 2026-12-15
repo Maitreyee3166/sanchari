@@ -5,7 +5,6 @@ import {
 } from "@reduxjs/toolkit";
 import type {
   Coupon,
-  PaymentDetails,
   PaymentState,
   VerifyPaymentPayload,
 } from "../../types/interface/payment/payment.interface";
@@ -29,13 +28,6 @@ interface VerifyPaymentResponse {
   paidAt?: string;
   paymentId?: string;
 }
-
-interface CashPaymentResponse {
-  success: boolean;
-  message: string;
-  payment: PaymentDetails;
-}
-
 
 interface CreatePaymentOrderPayload {
   bookingId: string;
@@ -296,7 +288,7 @@ resetCouponPayment: (state) => {
       .filter((coupon) => coupon.status === "available")
       .sort((a, b) => b.discountAmount - a.discountAmount)[0] || null;
 })
-.addCase(getMyCouponsThunk.rejected, (state, action) => {
+.addCase(getMyCouponsThunk.rejected, (state) => {
   state.isCouponLoading = false;
   state.availableCoupon = null;
 });

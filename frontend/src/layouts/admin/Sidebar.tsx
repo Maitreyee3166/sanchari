@@ -18,7 +18,6 @@ import {
   ShieldAlert,
   Star,
   ChartNoAxesCombined,
-  Settings,
   LogOut,
   X,
 } from "lucide-react";

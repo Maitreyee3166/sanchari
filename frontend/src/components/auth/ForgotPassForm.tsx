@@ -18,7 +18,6 @@ const ForgotPassForm = () => {
 
   const {
     register,
-    reset,
     handleSubmit,
     formState: { errors },
   } = useForm<ForgotPasswordPayload>({

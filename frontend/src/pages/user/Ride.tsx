@@ -3,12 +3,10 @@ import rideBg from "../../assets/bgimg.png";
 import BecomeDriver from "../../components/auth/BecomeDriver";
 import RideResult from "../../components/user/ride/RideResult";
 import RideBottom from "../../components/user/ride/RideBottom";
-import RideMap from "../../components/user/ride/RideMap";
 import { useAppSelector } from "../../hooks/useRedux";
 import RideHeader from "../../components/user/ride/RideHeader";
 import SearchBox from "../../components/user/ride/SearchBox";
 import SearchResultsMap from "../../components/user/ride/SearchResultsMap";
-import { useState } from "react";
 
 const Ride = () => {
 
@@ -24,14 +22,14 @@ const Ride = () => {
   console.log("Driver live location:", driverLocation);
 
    // Passenger's current GPS location [longitude, latitude]
-    const [passengerCoordinates, setPassengerCoordinates] = useState<
-      [number, number] | null
-    >(null);
+    // const [passengerCoordinates, setPassengerCoordinates] = useState<
+    //   [number, number] | null
+    // >(null);
   
     // Driver coordinates for active booking map
-    const [driverCoordinates, setDriverCoordinates] = useState<
-      [number, number] | null
-    >(null);
+    // const [driverCoordinates, setDriverCoordinates] = useState<
+    //   [number, number] | null
+    // >(null);
 const nearbyDrivers = searchResults?.nearbyDrivers ?? [];
 const matchingRides = searchResults?.matchingRides ?? [];
     

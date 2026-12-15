@@ -48,13 +48,13 @@ const DriverDetailsDialog = () => {
 
 
   // Journey information
-  const pickupAddress = isMatchingRide
-    ? selectedDriver.pickupLocation?.address
-    : searchPayload.pickupAddress;
+  // const pickupAddress = isMatchingRide
+  //   ? selectedDriver.pickupLocation?.address
+  //   : searchPayload.pickupAddress;
 
-  const dropAddress = isMatchingRide
-    ? selectedDriver.dropLocation?.address
-    : searchPayload.dropAddress;
+  // const dropAddress = isMatchingRide
+  //   ? selectedDriver.dropLocation?.address
+  //   : searchPayload.dropAddress;
 
   const departureTime = isMatchingRide
     ? selectedDriver.departureTime

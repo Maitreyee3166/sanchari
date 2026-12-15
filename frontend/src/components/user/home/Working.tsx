@@ -1,5 +1,4 @@
 import { ArrowRight, Search, Users } from 'lucide-react'
-import React from 'react'
 
 const Working = () => {
   return (

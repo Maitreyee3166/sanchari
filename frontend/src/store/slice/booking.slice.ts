@@ -7,7 +7,6 @@ import type {
   Booking,
   BookingState,
   DriverLocation,
-  RideRequest,
 } from "../../types/interface/user/booking.interface";
 import { getUserCurrentBookingRidefns, getUserRideBookingfns } from "../../api/api-function/ride.function";
 import type { Coordinates } from "../../types/type/location.type";

@@ -256,7 +256,6 @@ import NearbyDriverCard from "../ride/NearbyDriverCard";
 import RideCard from "../ride/RideCard";
 import BookingCard from "../ride/BookingCard";
 import BookingMap from "../ride/BookingMap";
-import SearchResultsMap from "../ride/SearchResultsMap";
 
 import { useEffect, useState } from "react";
 
@@ -271,8 +270,6 @@ const RideResult = () => {
   // Ride search Redux state
   const {
     searchResults,
-    searchCriteria,
-    searchPayload,
   } = useAppSelector((state) => state.ride);
 
   // Driver booking state
@@ -286,7 +283,7 @@ const RideResult = () => {
   >(null);
 
   // Driver coordinates for active booking map
-  const [driverCoordinates, setDriverCoordinates] = useState<
+  const [driverCoordinates] = useState<
     [number, number] | null
   >(null);
 

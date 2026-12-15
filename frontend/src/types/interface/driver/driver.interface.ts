@@ -113,6 +113,10 @@ export interface DriverMyRide {
   tripCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  pickupLocation: RideRequestLocation;
+  dropLocation: RideRequestLocation;
+  departureTime: string;
+  seatsRequested: number;
 }
 
 export interface DriverMyRideCounts {

@@ -19,6 +19,7 @@ const initialState: RideState = {
     dropAddress: "",
     pickupCoordinates: [0, 0],
     dropCoordinates: [0, 0],
+    passengerCoordinates: [0, 0],
     departureTime: "",
     startTime: "",
     endTime: "",
@@ -171,7 +172,8 @@ const rideSlice = createSlice({
       .addCase(userRideSearchThunk.rejected, (state, action) => {
         // console.log("Register function reject", action);
         state.isLoading = false;
-        state.isError = action?.payload?.message as string;
+        // state.isError = action?.payload?.message as string;
+        state.isError = action?.payload as string;
       })
 
       .addCase(userRideBookingThunk.pending, (state) => {
@@ -201,7 +203,8 @@ const rideSlice = createSlice({
       .addCase(userRideBookingThunk.rejected, (state, action) => {
         console.log("Ride Booking function reject", action);
         state.isLoading = false;
-        state.isError = action?.payload?.message as string;
+        // state.isError = action?.payload?.message as string;
+        state.isError = action?.payload as string;
       });
   },
 });
