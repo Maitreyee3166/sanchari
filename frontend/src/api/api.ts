@@ -7,6 +7,7 @@ import socket from "../socket/socket";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_SERVER_URL,
+  withCredentials: true,
 });
 
 // Prevent multiple simultaneous refresh requests
