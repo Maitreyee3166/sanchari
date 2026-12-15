@@ -125,7 +125,8 @@ import {
 
 import { toast } from "sonner";
 
-const MAX_ACCURACY_METERS = 250;
+// const MAX_ACCURACY_METERS = 250;
+const MAX_ACCURACY_METERS = 60000;
 const GPS_TIMEOUT_MS = 90000;
 
 // Wait for an accurate GPS reading.

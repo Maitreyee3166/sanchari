@@ -72,7 +72,7 @@ router.patch(
 
 /**
  * @swagger
- * /api/driver/dashboard:
+ * /driver/dashboard:
  *   get:
  *     summary: Get driver dashboard
  *     description: Fetch driver profile, dashboard statistics, earnings, weekly earnings, and rides.
