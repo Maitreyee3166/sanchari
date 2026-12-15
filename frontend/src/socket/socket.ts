@@ -1,9 +1,20 @@
 import { io } from "socket.io-client";
 
+// const socket = io(import.meta.env.VITE_SOCKET_URL, {
+//   autoConnect: false,
+//   withCredentials: true,
+// });
+
 const socket = io(import.meta.env.VITE_SOCKET_URL, {
-  autoConnect: false,
+  transports: ["websocket"],
   withCredentials: true,
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
+  timeout: 20000,
 });
+
 
 // Connection status
 socket.on("connect", () => {
