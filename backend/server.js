@@ -1,46 +1,51 @@
+
 require("dotenv").config();
 
 const http = require("http");
 const app = require("./app/utils/app.js");
 const connectDB = require("./app/config/db.js");
+
 const { Server } = require("socket.io");
 const socketAuth = require("./app/middleware/socketAuth");
 
-const PORT = process.env.PORT || 6899;
-
-const server = http.createServer(app);
-
 const razorpay = require("./app/config/razorpay.js");
 
-async function testRazorpay() {
-  try {
-    const result = await razorpay.orders.all({
-      count: 1,
-    });
+// Render provides PORT automatically.
+// Locally, use port 6899.
+const PORT = process.env.PORT || 6899;
 
-    console.log("Razorpay API Connected Successfully!");
-  } catch (error) {
-    console.error("Razorpay Connection Failed:", error.message);
-  }
-}
+// Allow local frontend and deployed frontend.
+const configuredOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
-testRazorpay();
+const allowedOrigins = [
+  ...new Set([
+    "http://localhost:5173",
+    ...configuredOrigins,
+  ]),
+];
 
+// Create HTTP server.
+const server = http.createServer(app);
+
+// Attach Socket.IO to the same HTTP server.
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
     credentials: true,
   },
 });
 
-// Make Socket.IO accessible inside controllers
+// Make Socket.IO accessible inside controllers.
 app.set("io", io);
 
-// Authenticate every socket connection
+// Authenticate every socket connection.
 io.use(socketAuth);
 
-
+// Socket connection.
 io.on("connection", (socket) => {
   console.log("Socket connected:", socket.user.id);
 
@@ -49,25 +54,54 @@ io.on("connection", (socket) => {
   socket.join(room);
 
   console.log("Joined room:", room);
-  console.log("All rooms:", [...socket.rooms]);
 
   socket.on("disconnect", () => {
     console.log("Socket disconnected:", socket.user.id);
   });
 });
 
+// Razorpay connection check.
+async function testRazorpay() {
+  try {
+    await razorpay.orders.all({
+      count: 1,
+    });
+
+    console.log("Razorpay API Connected Successfully!");
+  } catch (error) {
+    console.error(
+      "Razorpay Connection Failed:",
+      error.message
+    );
+  }
+}
+
+// Start server.
 const startServer = async () => {
   try {
+    // Connect MongoDB first.
     await connectDB();
 
-    server.listen(PORT, () => {
+    console.log("MongoDB Connected Successfully!");
+
+    // Listen on Render's assigned port.
+    server.listen(PORT, "0.0.0.0", () => {
       console.log("Server Started Successfully");
-      console.log(`API: http://localhost:${PORT}`);
-      console.log(`Swagger: http://localhost:${PORT}/api-docs`);
+
+      console.log(`Server Port: ${PORT}`);
+
       console.log("Socket.IO is ready");
+
+      console.log("Swagger documentation is available");
+
+      console.log("Allowed frontend origins:", allowedOrigins);
+
+      // Check Razorpay after server starts.
+      void testRazorpay();
     });
   } catch (error) {
     console.error("Server startup failed:", error);
+
     process.exit(1);
   }
 };

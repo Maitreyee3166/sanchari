@@ -8,139 +8,312 @@ const Ride = require("../../models/Ride");
 const Review = require("../../models/Review");
 
 class DriverController {
-  async updateAvailability(req, res) {
-    try {
-      // 1. Validate driver
-      if (!req.user?.id || !mongoose.Types.ObjectId.isValid(req.user.id)) {
-        return res.status(401).json({
-          success: false,
-          message: "Unauthorized driver.",
-        });
-      }
+  // async updateAvailability(req, res) {
+  //   try {
+  //     // 1. Validate driver
+  //     if (!req.user?.id || !mongoose.Types.ObjectId.isValid(req.user.id)) {
+  //       return res.status(401).json({
+  //         success: false,
+  //         message: "Unauthorized driver.",
+  //       });
+  //     }
 
-      const driverId = new mongoose.Types.ObjectId(req.user.id);
+  //     const driverId = new mongoose.Types.ObjectId(req.user.id);
 
-      const { coordinates, totalSeats, isAvailable } = req.body;
+  //     const { coordinates, totalSeats, isAvailable } = req.body;
 
-      // 2. Validate availability
-      if (typeof isAvailable !== "boolean") {
-        return res.status(400).json({
-          success: false,
-          message: "Valid availability status is required.",
-        });
-      }
+  //     // 2. Validate availability
+  //     if (typeof isAvailable !== "boolean") {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Valid availability status is required.",
+  //       });
+  //     }
 
-      // 3. Fetch existing availability
-      const existingAvailability = await DriverAvailability.findOne({
-        driverId,
+  //     // 3. Fetch existing availability
+  //     const existingAvailability = await DriverAvailability.findOne({
+  //       driverId,
+  //     });
+
+  //     // =====================================
+  //     // DRIVER GOING OFFLINE
+  //     // =====================================
+
+  //     if (!isAvailable) {
+  //       // Check active booking
+  //       const activeBooking = await Booking.findOne({
+  //         driverId,
+  //         status: { $in: ["accepted", "ongoing"] },
+  //       });
+
+  //       if (activeBooking) {
+  //         return res.status(400).json({
+  //           success: false,
+  //           message: "You cannot go offline during an active ride.",
+  //         });
+  //       }
+
+  //       if (existingAvailability) {
+  //         await DriverAvailability.deleteOne({ driverId });
+  //       }
+
+  //       return res.status(httpStatusCode.OK).json({
+  //         success: true,
+  //         message: "You are now offline.",
+  //       });
+  //     }
+
+  //     // =====================================
+  //     // DRIVER GOING ONLINE
+  //     // =====================================
+
+  //     // 4. Validate coordinates
+  //     if (
+  //       !Array.isArray(coordinates) ||
+  //       coordinates.length !== 2 ||
+  //       !coordinates.every(
+  //         (value) => typeof value === "number" && Number.isFinite(value),
+  //       ) ||
+  //       coordinates[0] < -180 ||
+  //       coordinates[0] > 180 ||
+  //       coordinates[1] < -90 ||
+  //       coordinates[1] > 90
+  //     ) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Valid driver coordinates are required.",
+  //       });
+  //     }
+
+  //     // 5. Validate seats
+  //     const seats = Number(totalSeats);
+
+  //     if (!Number.isInteger(seats) || seats < 1) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Valid total seats are required.",
+  //       });
+  //     }
+
+  //     // 6. Check whether driver has an active booking
+  //     const activeBooking = await Booking.findOne({
+  //       driverId,
+  //       status: { $in: ["accepted", "ongoing"] },
+  //     });
+
+  //     // 7. Create or update availability
+  //     const availability = await DriverAvailability.findOneAndUpdate(
+  //       { driverId },
+  //       {
+  //         $set: {
+  //           currentLocation: {
+  //             type: "Point",
+  //             coordinates,
+  //           },
+  //           totalSeats: seats,
+  //           isAvailable: !activeBooking,
+  //           status: activeBooking ? "onRide" : "available",
+  //           lastActiveAt: new Date(),
+  //           ...(existingAvailability ? {} : { onlineSince: new Date() }),
+  //         },
+  //       },
+  //       {
+  //         new: true,
+  //         upsert: true,
+  //         runValidators: true,
+  //         setDefaultsOnInsert: true,
+  //       },
+  //     );
+
+  //     return res.status(httpStatusCode.OK).json({
+  //       success: true,
+  //       message: activeBooking
+  //         ? "Driver location updated. You have an active ride."
+  //         : "You are now available for ride requests.",
+  //       data: availability,
+  //     });
+  //   } catch (error) {
+  //     console.error("Driver availability error:", error);
+
+  //     return res.status(httpStatusCode.SERVER_ERROR).json({
+  //       success: false,
+  //       message: "Failed to update driver availability.",
+  //     });
+  //   }
+  // }
+
+
+async updateAvailability(req, res) {
+  try {
+    // 1. Validate authenticated driver
+    if (
+      !req.user?.id ||
+      !mongoose.Types.ObjectId.isValid(req.user.id)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized driver.",
       });
+    }
 
-      // =====================================
-      // DRIVER GOING OFFLINE
-      // =====================================
+    const driverId = new mongoose.Types.ObjectId(req.user.id);
 
-      if (!isAvailable) {
-        // Check active booking
-        const activeBooking = await Booking.findOne({
-          driverId,
-          status: { $in: ["accepted", "ongoing"] },
-        });
+    const { coordinates, totalSeats, isAvailable } = req.body;
 
-        if (activeBooking) {
-          return res.status(400).json({
-            success: false,
-            message: "You cannot go offline during an active ride.",
-          });
-        }
-
-        if (existingAvailability) {
-          await DriverAvailability.deleteOne({ driverId });
-        }
-
-        return res.status(httpStatusCode.OK).json({
-          success: true,
-          message: "You are now offline.",
-        });
-      }
-
-      // =====================================
-      // DRIVER GOING ONLINE
-      // =====================================
-
-      // 4. Validate coordinates
-      if (
-        !Array.isArray(coordinates) ||
-        coordinates.length !== 2 ||
-        !coordinates.every(
-          (value) => typeof value === "number" && Number.isFinite(value),
-        ) ||
-        coordinates[0] < -180 ||
-        coordinates[0] > 180 ||
-        coordinates[1] < -90 ||
-        coordinates[1] > 90
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: "Valid driver coordinates are required.",
-        });
-      }
-
-      // 5. Validate seats
-      const seats = Number(totalSeats);
-
-      if (!Number.isInteger(seats) || seats < 1) {
-        return res.status(400).json({
-          success: false,
-          message: "Valid total seats are required.",
-        });
-      }
-
-      // 6. Check whether driver has an active booking
-      const activeBooking = await Booking.findOne({
-        driverId,
-        status: { $in: ["accepted", "ongoing"] },
+    // 2. Validate availability status
+    if (typeof isAvailable !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "Valid availability status is required.",
       });
+    }
 
-      // 7. Create or update availability
-      const availability = await DriverAvailability.findOneAndUpdate(
-        { driverId },
-        {
-          $set: {
-            currentLocation: {
-              type: "Point",
-              coordinates,
-            },
-            totalSeats: seats,
-            isAvailable: !activeBooking,
-            status: activeBooking ? "onRide" : "available",
-            lastActiveAt: new Date(),
-            ...(existingAvailability ? {} : { onlineSince: new Date() }),
-          },
-        },
-        {
-          new: true,
-          upsert: true,
-          runValidators: true,
-          setDefaultsOnInsert: true,
-        },
-      );
+    // 3. Find all rides belonging to this driver.
+    // Ride.driverId references the User model.
+    const driverRideIds = await Ride.distinct("_id", {
+      driverId,
+    });
+
+    // 4. Find a confirmed booking belonging to one of the driver's rides.
+    // Booking does not directly contain driverId.
+    const activeBooking = await Booking.findOne({
+      rideId: { $in: driverRideIds },
+      bookingStatus: "confirmed",
+    }).select("_id rideId bookingStatus");
+
+    // =====================================
+    // DRIVER GOING OFFLINE
+    // =====================================
+
+    if (!isAvailable) {
+      if (activeBooking) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "You cannot go offline while you have a confirmed booking.",
+        });
+      }
+
+      await DriverAvailability.deleteOne({ driverId });
 
       return res.status(httpStatusCode.OK).json({
         success: true,
-        message: activeBooking
-          ? "Driver location updated. You have an active ride."
-          : "You are now available for ride requests.",
-        data: availability,
-      });
-    } catch (error) {
-      console.error("Driver availability error:", error);
-
-      return res.status(httpStatusCode.SERVER_ERROR).json({
-        success: false,
-        message: "Failed to update driver availability.",
+        message: "You are now offline.",
       });
     }
+
+    // =====================================
+    // DRIVER GOING ONLINE
+    // =====================================
+
+    // 5. Validate coordinates
+    // GeoJSON coordinate order: [longitude, latitude].
+    if (
+      !Array.isArray(coordinates) ||
+      coordinates.length !== 2 ||
+      !coordinates.every(
+        (value) =>
+          typeof value === "number" &&
+          Number.isFinite(value)
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Coordinates must contain valid longitude and latitude.",
+      });
+    }
+
+    const [longitude, latitude] = coordinates;
+
+    if (
+      longitude < -180 ||
+      longitude > 180 ||
+      latitude < -90 ||
+      latitude > 90
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Longitude or latitude is outside the valid range.",
+      });
+    }
+
+    // 6. Validate passenger seats
+    const seats = Number(totalSeats);
+
+    if (!Number.isInteger(seats) || seats < 1 || seats > 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid total seats between 1 and 6 are required.",
+      });
+    }
+
+    // 7. Prepare GeoJSON current location
+    const currentLocation = {
+      type: "Point",
+      coordinates: [longitude, latitude],
+    };
+
+    console.log("DRIVER LOCATION RECEIVED:", {
+      driverId: driverId.toString(),
+      longitude,
+      latitude,
+      coordinates,
+    });
+
+    // 8. Create or update driver availability
+    const availability = await DriverAvailability.findOneAndUpdate(
+      { driverId },
+      {
+        $set: {
+          currentLocation,
+          totalSeats: seats,
+          isAvailable: !activeBooking,
+          status: activeBooking ? "onRide" : "available",
+          lastActiveAt: new Date(),
+        },
+        $setOnInsert: {
+          onlineSince: new Date(),
+        },
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true,
+        setDefaultsOnInsert: true,
+      }
+    );
+
+    console.log("DRIVER LOCATION SAVED:", {
+      driverId: driverId.toString(),
+      coordinates: availability.currentLocation.coordinates,
+      isAvailable: availability.isAvailable,
+      lastActiveAt: availability.lastActiveAt,
+    });
+
+    // 9. Send success response
+    return res.status(httpStatusCode.OK).json({
+      success: true,
+      message: activeBooking
+        ? "Location updated. You have a confirmed booking."
+        : "You are now available for ride requests.",
+      data: availability,
+    });
+  } catch (error) {
+    console.error("Driver availability error:", error);
+
+    return res.status(httpStatusCode.SERVER_ERROR).json({
+      success: false,
+      message: "Failed to update driver availability.",
+      error:
+        process.env.NODE_ENV === "development"
+          ? error.message
+          : undefined,
+    });
   }
+}
+
 
   
 

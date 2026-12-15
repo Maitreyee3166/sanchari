@@ -7,10 +7,12 @@ import RideMap from "../../components/user/ride/RideMap";
 import { useAppSelector } from "../../hooks/useRedux";
 import RideHeader from "../../components/user/ride/RideHeader";
 import SearchBox from "../../components/user/ride/SearchBox";
+import SearchResultsMap from "../../components/user/ride/SearchResultsMap";
+import { useState } from "react";
 
 const Ride = () => {
 
-  const { searchPayload, searchCriteria } = useAppSelector(
+  const { searchPayload, searchCriteria, searchResults } = useAppSelector(
     (state) => state.ride,
   );
 
@@ -21,6 +23,18 @@ const Ride = () => {
   console.log("Booking details:", myBookings);
   console.log("Driver live location:", driverLocation);
 
+   // Passenger's current GPS location [longitude, latitude]
+    const [passengerCoordinates, setPassengerCoordinates] = useState<
+      [number, number] | null
+    >(null);
+  
+    // Driver coordinates for active booking map
+    const [driverCoordinates, setDriverCoordinates] = useState<
+      [number, number] | null
+    >(null);
+const nearbyDrivers = searchResults?.nearbyDrivers ?? [];
+const matchingRides = searchResults?.matchingRides ?? [];
+    
   // const handleSearch = async () => {
   //   try {
   //     if (!searchPayload.pickupAddress?.trim()) {
@@ -97,6 +111,8 @@ const Ride = () => {
   //   );
   // };
 
+
+
   return (
     <main className="min-h-screen bg-slate-50">
       <section
@@ -148,9 +164,45 @@ const Ride = () => {
                   </span>
                 </div>
 
-                <div className="h-[420px] w-full">
+                {/* <div className="h-[420px] w-full">
                   <RideMap />
-                </div>
+                </div> */}
+
+                {searchCriteria && (
+            // <SearchResultsMap
+            //   pickupCoordinates={
+            //     searchCriteria.pickupCoordinates ??
+            //     searchPayload.pickupCoordinates
+            //   }
+            //   dropCoordinates={
+            //     searchCriteria.dropCoordinates ??
+            //     searchPayload.dropCoordinates
+            //   }
+            //   pickupAddress={searchPayload.pickupAddress}
+            //   dropAddress={searchPayload.dropAddress}
+            //   passengerCoordinates={passengerCoordinates}
+            //   matchingRides={searchResults.matchingRides}
+            //   nearbyDrivers={searchResults.nearbyDrivers}
+            // />
+//             <SearchResultsMap
+//   pickupCoordinates={searchPayload.pickupCoordinates}
+//   dropCoordinates={searchPayload.dropCoordinates}
+//   pickupAddress={searchPayload.pickupAddress}
+//   dropAddress={searchPayload.dropAddress}
+//   nearbyDrivers={nearbyDrivers}
+//   matchingRides={matchingRides}
+//   // passengerLocation={passengerLocation}
+// />
+<SearchResultsMap
+  pickupCoordinates={searchPayload.pickupCoordinates}
+  dropCoordinates={searchPayload.dropCoordinates}
+  pickupAddress={searchPayload.pickupAddress}
+  dropAddress={searchPayload.dropAddress}
+  passengerLocation={searchPayload.passengerCoordinates}
+  nearbyDrivers={nearbyDrivers}
+  matchingRides={matchingRides}
+/>
+          )}
 
                 <div className="space-y-3 border-t border-slate-100 p-4">
                   <div className="flex items-center gap-3">

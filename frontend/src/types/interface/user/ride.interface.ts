@@ -1,13 +1,29 @@
 
+// export interface RideSearchPayload {
+//   pickupCoordinates: [number, number];
+//   dropCoordinates: [number, number];
+//   pickupAddress: string;
+//   dropAddress: string;
+//   departureTime: string;
+//   startTime: string;
+//   endTime: string;
+//   vehicleType: "any" | "bike" | "scooter" | "car";
+//   seatsRequired: number;
+// }
+
 export interface RideSearchPayload {
   pickupCoordinates: [number, number];
   dropCoordinates: [number, number];
+  passengerCoordinates: [number, number];
+
   pickupAddress: string;
   dropAddress: string;
+
   departureTime: string;
-  startTime: string;
-  endTime: string;
-  vehicleType: "any" | "bike" | "scooter" | "car";
+  startTime?: string;
+  endTime?: string;
+
+  vehicleType?: string;
   seatsRequired: number;
 }
 
@@ -26,45 +42,53 @@ export interface RideUser {
 
 export interface RideLocation {
   address: string;
-  coordinates?: [number, number];
+  coordinates: [number, number];
   type?: "Point";
 }
 
-export interface MatchingRide {
-  _id: string;
-  driverId: RideUser;
-  journeyRequestId?: string;
-  pickupLocation: RideLocation;
-  dropLocation: RideLocation;
-  departureTime: string;
-  estimatedDurationMinutes?: number;
-  vehicleType: string;
-  vehicleNumber?: string;
-  vehicleModel?: string;
-  totalPassengerSeats: number;
-  availableSeats: number;
-  pricePerSeat: number;
-  status: "scheduled" | "ongoing" | "completed" | "cancelled";
-}
+// export interface MatchingRide {
+//   _id: string;
+//   driverId: RideUser;
+//   journeyRequestId?: string;
+//   pickupLocation: RideLocation;
+//   dropLocation: RideLocation;
+//   departureTime: string;
+//   estimatedDurationMinutes?: number;
+//   vehicleType: string;
+//   vehicleNumber?: string;
+//   vehicleModel?: string;
+//   totalPassengerSeats: number;
+//   availableSeats: number;
+//   pricePerSeat: number;
+//   status: "scheduled" | "ongoing" | "completed" | "cancelled";
+// }
 
 export interface DriverLocation {
   type: "Point";
   coordinates: [number, number];
 }
 
+// export interface NearbyDriverInfo {
+//   _id: string;
+//   name: string;
+//   email: string;
+//   phone: string;
+//   image: string;
+//   cloudinaryId: string;
+//   role: "driver" | "user" | "admin";
+//   isActive: boolean;
+//   isDelete: boolean;
+//   isVerified: boolean;
+//   createdAt: string;
+//   updatedAt: string;
+// }
+
 export interface NearbyDriverInfo {
   _id: string;
   name: string;
-  email: string;
-  phone: string;
-  image: string;
-  cloudinaryId: string;
-  role: "driver" | "user" | "admin";
-  isActive: boolean;
-  isDelete: boolean;
+  image?: string;
+  phone?: string;
   isVerified: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface DriverApplicationInfo {
@@ -82,6 +106,26 @@ export interface DriverApplicationInfo {
   rejectionReason: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// export interface MatchingRideDriver {
+//   _id: string;
+//   name: string;
+//   email?: string;
+//   phone?: string;
+//   image?: string;
+//   role: "driver" | "user" | "admin";
+//   isVerified: boolean;
+// }
+
+export interface MatchingRideDriver {
+  _id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  image?: string;
+  role: "driver" | "user" | "admin";
+  isVerified: boolean;
 }
 
 export interface NearbyDriver {
@@ -135,6 +179,36 @@ export interface RideSearchResponse {
   searchCriteria: RideSearchCriteria;
 }
 
+export interface MatchingRide {
+  _id: string;
+  driverId: string;
+  driver: MatchingRideDriver;
+  driverCurrentLocation?: DriverLocation | null;
+
+  journeyRequestId?: string;
+
+  pickupLocation: RideLocation;
+  dropLocation: RideLocation;
+
+  // Add this property
+  routePath?: {
+    type: "LineString";
+    coordinates: [number, number][];
+  };
+
+  departureTime: string;
+  estimatedDurationMinutes?: number;
+
+  vehicleType: string;
+  vehicleNumber?: string;
+  vehicleModel?: string;
+
+  totalPassengerSeats: number;
+  availableSeats: number;
+  pricePerSeat: number;
+
+  status: "scheduled" | "ongoing" | "completed" | "cancelled";
+}
 
 export interface RideRequestStatus {
   requestId: string;
