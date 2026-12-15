@@ -1,5 +1,3 @@
-// src/components/driver/activeRide/activeRideMap.utils.ts
-
 import L from "leaflet";
 
 export type Coordinates = [number, number];

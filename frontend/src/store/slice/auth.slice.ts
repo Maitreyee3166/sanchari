@@ -309,11 +309,16 @@ const authSlice = createSlice({
     handleCloseAuthDialog: (state) => {
       state.authDialog = false;
     },
-    handleAuthModeChange: (state, action) => {
-      console.log("auth mode payload", action);
+    // handleAuthModeChange: (state, action) => {
+    //   console.log("auth mode payload", action);
 
-      state.authMode = action.payload;
-    },
+    //   state.authMode = action.payload;
+    // },
+
+    handleAuthModeChange: (state, action) => {
+  state.authMode = action.payload;
+  state.authDialog = true;
+},
 
     setVerificationEmail: (state, action) => {
       state.verifyEmail = action.payload;

@@ -4,8 +4,7 @@ import {
   TableCell,
   TableRow,
 } from "@mui/material";
-
-import type { DriverRide } from "../../../store/slice/driverdashboard.slice";
+import type { DriverRide } from "../../../types/interface/driver/dashboard.interface";
 
 interface RideTableRowProps {
   ride: DriverRide;

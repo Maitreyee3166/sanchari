@@ -56,24 +56,24 @@ const initialState: DriverState = {
   roadRoutes: {},
 
   allRides: [],
-allRideCounts: {
-  all: 0,
-  upcoming: 0,
-  ongoing: 0,
-  completed: 0,
-  cancelled: 0,
-},
-pagination: {
-  currentPage: 1,
-  limit: 5,
-  totalRides: 0,
-  totalPages: 0,
-},
-selectedRideStatus: "all",
-allRidesLoading: false,
-allRidesError: null,
-allRideSearch: "",
-selectedAllRide: null,
+  allRideCounts: {
+    all: 0,
+    upcoming: 0,
+    ongoing: 0,
+    completed: 0,
+    cancelled: 0,
+  },
+  pagination: {
+    currentPage: 1,
+    limit: 5,
+    totalRides: 0,
+    totalPages: 0,
+  },
+  selectedRideStatus: "all",
+  allRidesLoading: false,
+  allRidesError: null,
+  allRideSearch: "",
+  selectedAllRide: null,
 };
 
 export const updateAvailabilityThunk = createAsyncThunk<
@@ -275,36 +275,30 @@ export const allRidesThunk = createAsyncThunk(
   },
 );
 
-
- // <
-  //   DriverMyRidesResponse,
-  //   GetDriverMyRidesPayload | undefined,
-  //   { rejectValue: string }
-  // >
+// <
+//   DriverMyRidesResponse,
+//   GetDriverMyRidesPayload | undefined,
+//   { rejectValue: string }
+// >
 export const getDriverAllRidesThunk = createAsyncThunk<
   DriverMyRidesResponse,
   GetDriverMyRidesPayload | undefined,
   { rejectValue: string }
->(
-  "driver/getDriverAllRides",
-  async (params, { rejectWithValue }) => {
-    try {
-      const response = await getDriverAllRidefns(params);
+>("driver/getDriverAllRides", async (params, { rejectWithValue }) => {
+  try {
+    const response = await getDriverAllRidefns(params);
 
-      if (!response?.success) {
-        return rejectWithValue(
-          response?.message || "Failed to fetch all rides"
-        );
-      }
-
-      return response;
-    } catch (error: any) {
-      return rejectWithValue(
-        error?.message || "Something went wrong while fetching all rides"
-      );
+    if (!response?.success) {
+      return rejectWithValue(response?.message || "Failed to fetch all rides");
     }
+
+    return response;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.message || "Something went wrong while fetching all rides",
+    );
   }
-);
+});
 
 const driverSlice = createSlice({
   name: "driver",
@@ -330,42 +324,33 @@ const driverSlice = createSlice({
     },
 
     setSelectedRideStatus: (
-  state,
-  action: PayloadAction<DriverRideCategory>
-) => {
-  state.selectedRideStatus = action.payload;
-  state.pagination.currentPage = 1;
-},
+      state,
+      action: PayloadAction<DriverRideCategory>,
+    ) => {
+      state.selectedRideStatus = action.payload;
+      state.pagination.currentPage = 1;
+    },
 
-setAllRideSearch: (
-  state,
-  action: PayloadAction<string>
-) => {
-  state.allRideSearch = action.payload;
-  state.pagination.currentPage = 1;
-},
+    setAllRideSearch: (state, action: PayloadAction<string>) => {
+      state.allRideSearch = action.payload;
+      state.pagination.currentPage = 1;
+    },
 
-setAllRidePage: (
-  state,
-  action: PayloadAction<number>
-) => {
-  state.pagination.currentPage = action.payload;
-},
+    setAllRidePage: (state, action: PayloadAction<number>) => {
+      state.pagination.currentPage = action.payload;
+    },
 
-setSelectedAllRide: (
-  state,
-  action: PayloadAction<DriverMyRide | null>
-) => {
-  state.selectedAllRide = action.payload;
-},
+    setSelectedAllRide: (state, action: PayloadAction<DriverMyRide | null>) => {
+      state.selectedAllRide = action.payload;
+    },
 
-clearAllRideFilters: (state) => {
-  state.allRideSearch = "";
-  state.selectedRideStatus = "all";
-  state.pagination.currentPage = 1;
-},
+    clearAllRideFilters: (state) => {
+      state.allRideSearch = "";
+      state.selectedRideStatus = "all";
+      state.pagination.currentPage = 1;
+    },
 
-setPrev: (state) => {
+    setPrev: (state) => {
       state.pagination.currentPage = state.pagination.currentPage - 1;
     },
     setNext: (state) => {
@@ -374,7 +359,6 @@ setPrev: (state) => {
     setLimit: (state, action) => {
       state.pagination.limit = action.payload;
     },
-
   },
   extraReducers: (builder) => {
     builder
@@ -538,25 +522,23 @@ setPrev: (state) => {
       })
 
       .addCase(getDriverAllRidesThunk.pending, (state) => {
-  state.allRidesLoading = true;
-  state.allRidesError = null;
-})
+        state.allRidesLoading = true;
+        state.allRidesError = null;
+      })
 
-.addCase(getDriverAllRidesThunk.fulfilled, (state, action) => {
+      .addCase(getDriverAllRidesThunk.fulfilled, (state, action) => {
+        console.log("getDriverAllRidesThunk fulfilled", action.payload);
 
-  console.log("getDriverAllRidesThunk fulfilled", action.payload);
-  
-  state.allRidesLoading = false;
+        state.allRidesLoading = false;
 
-  state.allRides = action.payload.data;
-  state.pagination = action.payload.pagination;
-})
+        state.allRides = action.payload.data;
+        state.pagination = action.payload.pagination;
+      })
 
-.addCase(getDriverAllRidesThunk.rejected, (state, action) => {
-  state.allRidesLoading = false;
-  state.allRidesError =
-    action.payload || "Failed to fetch all rides";
-});
+      .addCase(getDriverAllRidesThunk.rejected, (state, action) => {
+        state.allRidesLoading = false;
+        state.allRidesError = action.payload || "Failed to fetch all rides";
+      });
   },
 });
 

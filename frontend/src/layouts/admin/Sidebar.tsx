@@ -52,7 +52,7 @@ const menuItems = [
 const Sidebar = () => {
   const dispatch = useAppDispatch();
 
-  const { isAuthenticate, role } = useAppSelector((state) => state.auth);
+  const { isAuthenticate, role, user } = useAppSelector((state) => state.auth);
   console.log("Isauth", role, isAuthenticate);
 
   const logout = async () => {
@@ -154,15 +154,17 @@ const Sidebar = () => {
         <Box className="border-t border-slate-800 p-1">
           <Box className="flex items-center gap-3 rounded-xl bg-slate-800/60 p-3">
             <Avatar
-              sx={{
-                width: 42,
-                height: 42,
-                bgcolor: "#059669",
-                fontWeight: 700,
-              }}
-            >
-              A
-            </Avatar>
+  src={user.image || undefined}
+  alt="Driver Profile"
+  sx={{
+    width: 42,
+    height: 42,
+    bgcolor: "#059669",
+    fontWeight: 700,
+  }}
+>
+  A
+</Avatar>
 
             <Box className="min-w-0 flex-1">
               <Typography
@@ -172,7 +174,7 @@ const Sidebar = () => {
                   color: "#fff",
                 }}
               >
-                Admin
+                {user.name}
               </Typography>
 
               <Typography

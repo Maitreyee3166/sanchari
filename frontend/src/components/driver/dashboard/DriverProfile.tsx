@@ -16,7 +16,6 @@ import { CheckCircle, Star } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 
 import { handleOpenDialog } from "../../../store/slice/driver.slice";
-import { driverProfile } from "../../../services/json/driverDashboard.input";
 import DriverOnlineDialog from "./DriverOnlineDialog";
 
 
@@ -24,6 +23,7 @@ const DriverProfile = () => {
   const dispatch = useAppDispatch();
 
   const { isOnline } = useAppSelector((state) => state.driver);
+ const { profile } = useAppSelector((state) => state.driverdashboard);
 
   const handleOnlineChange = (checked: boolean) => {
     if (checked && !isOnline) {
@@ -60,12 +60,12 @@ const DriverProfile = () => {
               fontWeight: 700,
             }}
           >
-            {driverProfile.name.charAt(0).toUpperCase()}
+            {profile?.name.charAt(0).toUpperCase()}
           </Avatar>
 
           <Box>
-            <Typography sx={{ fontSize: 19, fontWeight: 700 }}>
-              {driverProfile.name}
+            <Typography sx={{ fontSize: 20, fontWeight: 700 }}>
+              {profile?.name}
             </Typography>
 
             <Stack
@@ -75,14 +75,14 @@ const DriverProfile = () => {
             >
               <CheckCircle size={14} color="#A7F3D0" />
 
-              <Typography sx={{ fontSize: 12, color: "#D1FAE5" }}>
+              <Typography sx={{ fontSize: 13, color: "#D1FAE5" }}>
                 Verified Driver
               </Typography>
 
               <Typography sx={{ color: "#A7F3D0" }}>•</Typography>
 
-              <Typography sx={{ fontSize: 12, color: "#D1FAE5" }}>
-                Driver ID: {driverProfile.id}
+              <Typography sx={{ fontSize: 16, color: "#D1FAE5" }}>
+                Driver ID : {profile?.driverApplication?._id}
               </Typography>
             </Stack>
           </Box>
@@ -90,7 +90,7 @@ const DriverProfile = () => {
 
         <Box
           sx={{
-            px: 2,
+            px: 4,
             py: 1.2,
             borderRadius: 2,
             backgroundColor: "rgba(255,255,255,0.12)",
@@ -107,7 +107,7 @@ const DriverProfile = () => {
             }
             label={
               <Typography
-                sx={{ fontSize: 13, color: "#FFFFFF", fontWeight: 600 }}
+                sx={{ fontSize: 16, color: "#FFFFFF", fontWeight: 600 }}
               >
                 {isOnline ? "You're Online" : "You're Offline"}
               </Typography>
@@ -128,27 +128,27 @@ const DriverProfile = () => {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 6, sm: 4 }}>
-          <Typography sx={{ fontSize: 11, color: "#A7F3D0" }}>
+          <Typography sx={{ fontSize: 15, color: "#A7F3D0" }}>
             Vehicle
           </Typography>
 
-          <Typography sx={{ fontSize: 14, fontWeight: 600, mt: 0.5 }}>
-            {driverProfile.vehicle}
+          <Typography sx={{ fontSize: 16, fontWeight: 600, mt: 0.5 }}>
+            {profile?.driverApplication?.vehicleModel}
           </Typography>
         </Grid>
 
         <Grid size={{ xs: 6, sm: 4 }}>
-          <Typography sx={{ fontSize: 11, color: "#A7F3D0" }}>
+          <Typography sx={{ fontSize: 15, color: "#A7F3D0" }}>
             Vehicle Number
           </Typography>
 
-          <Typography sx={{ fontSize: 14, fontWeight: 600, mt: 0.5 }}>
-            {driverProfile.vehicleNumber}
+          <Typography sx={{ fontSize: 16, fontWeight: 600, mt: 0.5 }}>
+            {profile?.driverApplication?.vehicleNumber}
           </Typography>
         </Grid>
 
         <Grid size={{ xs: 12, sm: 4 }}>
-          <Typography sx={{ fontSize: 11, color: "#A7F3D0" }}>
+          <Typography sx={{ fontSize: 15, color: "#A7F3D0" }}>
             Driver Rating
           </Typography>
 
@@ -159,8 +159,8 @@ const DriverProfile = () => {
           >
             <Star size={16} fill="#FACC15" color="#FACC15" />
 
-            <Typography sx={{ fontSize: 14, fontWeight: 600 }}>
-              {driverProfile.rating}
+            <Typography sx={{ fontSize: 16, fontWeight: 600 }}>
+              4.8 / 5
             </Typography>
           </Stack>
         </Grid>

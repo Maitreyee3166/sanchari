@@ -174,7 +174,7 @@ const routes = createBrowserRouter([
                 element: <SafetyCenter />,
               },
               {
-                path: "/driver/support",
+                path: "support",
                 element: <HelpSupport />,
               },
               

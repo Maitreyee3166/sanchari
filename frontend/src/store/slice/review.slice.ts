@@ -8,23 +8,6 @@ import { createReviewfns, getAdminReviewsFns, getDriverAllReviewfns } from "../.
 import type { AdminReviewParams, AdminReviewsResponse } from "../../types/interface/admin/review.interface";
 import type { RootState } from "../../types/type/redux.type";
 
-// const initialState: ReviewState = {
-//   reviews: [],
-//   isLoading: false,
-//   isError: null,
-//   isSuccess: false,
-
-//   averageRating: 0,
-//   totalReviews: 0,
-
-//    bookingId: null,
-//   rating: 0,
-//   comment: "",
-//   isOpen: false,
-  
-// };
-
-
 const initialState: ReviewState = {
   // Review dialog
   bookingId: null,

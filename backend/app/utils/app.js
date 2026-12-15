@@ -87,6 +87,7 @@
 
 
 
+
 console.log("app.js LOADED");
 
 const express = require("express");
@@ -99,7 +100,10 @@ const SwaggerOptions = require("../../swagger.json");
 
 const routes = require("../routes");
 
-// Swagger configuration
+// -----------------------------------
+// SWAGGER CONFIGURATION
+// -----------------------------------
+
 const swaggerDocument = swaggerJsDoc({
   definition: SwaggerOptions,
   apis: ["app.js", "./app/routes/**/*.js"],
@@ -146,7 +150,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // -----------------------------------
-// MIDDLEWARE
+// GENERAL MIDDLEWARE
 // -----------------------------------
 
 app.use(express.json());
@@ -159,7 +163,7 @@ app.use((req, res, next) => {
 });
 
 // -----------------------------------
-// ROOT ROUTE
+// ROOT HEALTH CHECK
 // -----------------------------------
 
 app.get("/", (req, res) => {
@@ -169,6 +173,143 @@ app.get("/", (req, res) => {
     success: true,
     message: "Role Based Authentication System API is running",
   });
+});
+
+// -----------------------------------
+// NOMINATIM GEOCODING CONFIGURATION
+// -----------------------------------
+
+const geocodeCache = new Map();
+
+const CACHE_DURATION = 24 * 60 * 60 * 1000;
+
+let lastNominatimRequestAt = 0;
+
+// Serialize Nominatim requests.
+let nominatimQueue = Promise.resolve();
+
+// -----------------------------------
+// NOMINATIM REQUEST QUEUE
+// -----------------------------------
+
+const requestNominatim = (url) => {
+  const request = nominatimQueue.then(async () => {
+    const elapsed = Date.now() - lastNominatimRequestAt;
+
+    // Allow at most one request per second.
+    const wait = Math.max(0, 1100 - elapsed);
+
+    if (wait > 0) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, wait);
+      });
+    }
+
+    lastNominatimRequestAt = Date.now();
+
+    const response = await fetch(url, {
+      method: "GET",
+
+      headers: {
+        Accept: "application/json",
+
+        "User-Agent":
+          "SanchariRideApp/1.0 (https://sanchari-frontend-kappa.vercel.app)",
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Nominatim request failed: ${response.status}`
+      );
+    }
+
+    return response.json();
+  });
+
+  // Keep the queue running after a failed request.
+  nominatimQueue = request.then(
+    () => undefined,
+    () => undefined
+  );
+
+  return request;
+};
+
+// -----------------------------------
+// GEOCODING SEARCH ROUTE
+// -----------------------------------
+
+app.get("/api/geocode/search", async (req, res) => {
+  try {
+    const query = req.query.q;
+
+    // Validate search query.
+    if (
+      typeof query !== "string" ||
+      query.trim().length < 2 ||
+      query.trim().length > 200
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid location.",
+      });
+    }
+
+    const normalizedQuery = query.trim();
+
+    const cacheKey = normalizedQuery.toLowerCase();
+
+    // Check cache first.
+    const cached = geocodeCache.get(cacheKey);
+
+    if (
+      cached &&
+      cached.expiresAt > Date.now()
+    ) {
+      console.log("Geocoding cache hit:", normalizedQuery);
+
+      return res.status(200).json(cached.data);
+    }
+
+    // Remove expired cache entry.
+    if (cached) {
+      geocodeCache.delete(cacheKey);
+    }
+
+    // Construct Nominatim URL.
+    const url = new URL(
+      "https://nominatim.openstreetmap.org/search"
+    );
+
+    url.searchParams.set("q", normalizedQuery);
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("limit", "1");
+    url.searchParams.set("countrycodes", "in");
+
+    console.log("Nominatim search:", normalizedQuery);
+
+    // Call Nominatim through backend.
+    const results = await requestNominatim(
+      url.toString()
+    );
+
+    // Cache successful results, including empty results.
+    geocodeCache.set(cacheKey, {
+      data: results,
+      expiresAt: Date.now() + CACHE_DURATION,
+    });
+
+    return res.status(200).json(results);
+
+  } catch (error) {
+    console.error("Geocoding error:", error.message);
+
+    return res.status(502).json({
+      success: false,
+      message: "Unable to find location. Please try again.",
+    });
+  }
 });
 
 // -----------------------------------
@@ -187,7 +328,7 @@ app.use(
 );
 
 // -----------------------------------
-// ALL ROUTES
+// ALL EXISTING API ROUTES
 // -----------------------------------
 
 app.use("/", routes);
@@ -208,12 +349,18 @@ app.use((req, res) => {
 // -----------------------------------
 
 app.use((error, req, res, next) => {
-  console.error(`Unhandled server error: ${error.message}`);
+  console.error(
+    `Unhandled server error: ${error.message}`
+  );
 
   return res.status(500).json({
     success: false,
     message: "Internal server error",
   });
 });
+
+// -----------------------------------
+// EXPORT APP
+// -----------------------------------
 
 module.exports = app;

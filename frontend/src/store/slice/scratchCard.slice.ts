@@ -1,60 +1,16 @@
-import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import {
+  createAsyncThunk,
+  createSlice,
+  type PayloadAction,
+} from "@reduxjs/toolkit";
 
 import {
   getMyScratchCards,
   claimScratchCard,
   getMyWallet,
 } from "../../api/api-function/scratchCard.function";
+import type { ApiError, ClaimScratchCardResponse, ScratchCardResponse, ScratchCardState } from "../../types/interface/user/scratchcard.interface";
 
-// Types
-interface ScratchCard {
-  _id: string;
-  bookingId: string;
-  paymentId?: string;
-  paidAmount: number;
-  rewardCoins: number;
-  status: "available" | "claimed";
-  scratchedAt?: string | null;
-  claimedAt?: string | null;
-  createdAt?: string;
-}
-
-interface Wallet {
-  coins: number;
-  totalEarned: number;
-  totalRedeemed?: number;
-}
-
-interface ScratchCardResponse {
-  success: boolean;
-  message: string;
-  scratchCards: ScratchCard[];
-  wallet: Wallet;
-}
-
-interface ClaimScratchCardResponse {
-  success: boolean;
-  message: string;
-  rewardCoins: number;
-  wallet: Wallet;
-}
-
-interface ScratchCardState {
-  scratchCards: ScratchCard[];
-  wallet: Wallet;
-  selectedScratchCardId: string | null;
-  reviewBookingId: string | null;
-  isRevealed: boolean;
-  isClaimed: boolean;
-  isLoading: boolean;
-  isClaiming: boolean;
-  isError: string | null;
-  isSuccess: boolean;
-}
-
-interface ApiError {
-  message: string;
-}
 
 const initialState: ScratchCardState = {
   scratchCards: [],
@@ -69,8 +25,8 @@ const initialState: ScratchCardState = {
   isSuccess: false,
   selectedScratchCardId: null,
   isRevealed: false,
-isClaimed: false,
-reviewBookingId: null,
+  isClaimed: false,
+  reviewBookingId: null,
 };
 
 // 1. Get passenger scratch cards
@@ -106,7 +62,6 @@ export const claimScratchCardThunk = createAsyncThunk<
   },
 );
 
-
 export const getMyWalletThunk = createAsyncThunk(
   "scratchCard/getMyWallet",
   async (_, { rejectWithValue }) => {
@@ -116,9 +71,8 @@ export const getMyWalletThunk = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(error.message);
     }
-  }
+  },
 );
-
 
 const scratchCardSlice = createSlice({
   name: "scratchCard",
@@ -134,113 +88,85 @@ const scratchCardSlice = createSlice({
       state.isError = null;
     },
 
-setScratchRevealed: (state, action: PayloadAction<boolean>) => {
-  state.isRevealed = action.payload;
-},
+    setScratchRevealed: (state, action: PayloadAction<boolean>) => {
+      state.isRevealed = action.payload;
+    },
 
-setSelectedScratchCard: (state, action: PayloadAction<string | null>) => {
-  state.selectedScratchCardId = action.payload;
-},
+    setSelectedScratchCard: (state, action: PayloadAction<string | null>) => {
+      state.selectedScratchCardId = action.payload;
+    },
 
-setReviewBookingId: (state, action: PayloadAction<string | null>) => {
-  state.reviewBookingId = action.payload;
-},
+    setReviewBookingId: (state, action: PayloadAction<string | null>) => {
+      state.reviewBookingId = action.payload;
+    },
 
-resetScratchCardUI: (state) => {
-  state.isRevealed = false;
-  state.isClaimed = false;
-  state.selectedScratchCardId = null;
-  state.reviewBookingId = null;
-},
-resetScratchCardForNewCard: (state) => {
-  state.isRevealed = false;
-  state.isClaimed = false;
-  state.isSuccess = false;
-  state.isError = null;
-  state.selectedScratchCardId = null;
-},
+    resetScratchCardUI: (state) => {
+      state.isRevealed = false;
+      state.isClaimed = false;
+      state.selectedScratchCardId = null;
+      state.reviewBookingId = null;
+    },
+    resetScratchCardForNewCard: (state) => {
+      state.isRevealed = false;
+      state.isClaimed = false;
+      state.isSuccess = false;
+      state.isError = null;
+      state.selectedScratchCardId = null;
+    },
   },
 
   extraReducers: (builder) => {
     builder
 
-      // Get scratch cards
       .addCase(getMyScratchCardsThunk.pending, (state) => {
         state.isLoading = true;
         state.isError = null;
       })
 
       .addCase(getMyScratchCardsThunk.fulfilled, (state, action) => {
-  state.isLoading = false;
-  state.scratchCards = action.payload.scratchCards;
+        state.isLoading = false;
+        state.scratchCards = action.payload.scratchCards;
 
-  if (action.payload.wallet) {
-    state.wallet = action.payload.wallet;
-  }
-})
+        if (action.payload.wallet) {
+          state.wallet = action.payload.wallet;
+        }
+      })
       .addCase(getMyScratchCardsThunk.rejected, (state, action) => {
         state.isLoading = false;
         state.isError =
           action.payload?.message || "Unable to fetch scratch cards.";
       })
 
-      // Claim scratch card
       .addCase(claimScratchCardThunk.pending, (state) => {
         state.isClaiming = true;
         state.isError = null;
       })
 
-//       .addCase(claimScratchCardThunk.fulfilled, (state, action) => {
-//         state.isClaiming = false;
-//         state.isSuccess = true;
-
-//         state.isRevealed = true;
-// state.isClaimed = true;
-
-//         // Update wallet only after backend confirms claim
-//         state.wallet = action.payload.wallet;
-
-//         // Update the claimed card
-//         // const claimedCard = state.scratchCards.find(
-//         //   (card) => card.status === "available"
-//         // );
-
-//         // if (claimedCard) {
-//         //   claimedCard.status = "claimed";
-//         //   claimedCard.scratchedAt = new Date().toISOString();
-//         //   claimedCard.claimedAt = new Date().toISOString();
-//         // }
-
-//         const claimedCard = state.scratchCards.find(
-//           (card) => card._id === action.meta.arg,
-//         );
-
-//         if (claimedCard) {
-//           claimedCard.status = "claimed";
-//           claimedCard.scratchedAt = new Date().toISOString();
-//           claimedCard.claimedAt = new Date().toISOString();
-//         }
-//       })
-
-.addCase(claimScratchCardThunk.fulfilled, (state, action) => {
-  state.isClaiming = false;
-  state.isClaimed = true;
-  state.isRevealed = true;
-  state.wallet = action.payload.wallet;
-})
+      .addCase(claimScratchCardThunk.fulfilled, (state, action) => {
+        state.isClaiming = false;
+        state.isClaimed = true;
+        state.isRevealed = true;
+        state.wallet = action.payload.wallet;
+      })
       .addCase(claimScratchCardThunk.rejected, (state, action) => {
         state.isClaiming = false;
         state.isError =
           action.payload?.message || "Unable to claim scratch card.";
       })
-.addCase(getMyWalletThunk.fulfilled, (state, action) => {
-  state.wallet = action.payload.wallet;
-})
-      
+      .addCase(getMyWalletThunk.fulfilled, (state, action) => {
+        state.wallet = action.payload.wallet;
+      });
   },
 });
 
-export const { resetScratchCardForNewCard, setReviewBookingId, clearScratchCardError, resetScratchCardState, setSelectedScratchCard, setScratchRevealed, resetScratchCardUI } =
-  scratchCardSlice.actions;
+export const {
+  resetScratchCardForNewCard,
+  setReviewBookingId,
+  clearScratchCardError,
+  resetScratchCardState,
+  setSelectedScratchCard,
+  setScratchRevealed,
+  resetScratchCardUI,
+} = scratchCardSlice.actions;
 
 export default scratchCardSlice.reducer;

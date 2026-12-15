@@ -10,14 +10,6 @@ import type {
 } from "../../types/interface/user/booking.interface";
 import { getUserCurrentBookingRidefns, getUserRideBookingfns } from "../../api/api-function/ride.function";
 import type { Coordinates } from "../../types/type/location.type";
-// import type { DriverLocation } from "../../types/interface/user/ride.interface";
-
-// const initialState: BookingState = {
-//   isLoading: false,
-//   isError: null,
-//   bookingRequests: [],
-//   isBookingActive: false,
-// };
 
 const initialState: BookingState = {
   bookingRequests: [],
