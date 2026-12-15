@@ -163,6 +163,36 @@ export const resetPasswordUserThunk = createAsyncThunk<
 // });
 
 
+// export const loginUserThunk = createAsyncThunk<
+//   LoginResponse,
+//   LoginPayload,
+//   { rejectValue: ApiErrorResponse }
+// >(
+//   "auth/login",
+//   async (payload, { dispatch, rejectWithValue }) => {
+//     try {
+//       const response = await loginfns(payload);
+
+//       if (response?.success) {
+//         registerSocketListeners(dispatch);
+
+//         if (!socket.connected) {
+//           socket.connect();
+//         }
+
+//         return response;
+//       }
+
+//       return rejectWithValue(response);
+//     } catch (error: any) {
+//       return rejectWithValue(error.response?.data);
+//     }
+//   }
+// );
+
+
+
+
 export const loginUserThunk = createAsyncThunk<
   LoginResponse,
   LoginPayload,
@@ -173,42 +203,83 @@ export const loginUserThunk = createAsyncThunk<
     try {
       const response = await loginfns(payload);
 
-      if (response?.success) {
-        registerSocketListeners(dispatch);
-
-        if (!socket.connected) {
-          socket.connect();
-        }
-
-        return response;
+      if (!response?.success) {
+        return rejectWithValue(response);
       }
 
-      return rejectWithValue(response);
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data);
+      // 1. Get access token saved by loginfns.
+      const accessToken = Cookie.get("accessToken");
+
+      if (!accessToken) {
+        return rejectWithValue({
+          success: false,
+          message: "Access token not found.",
+        } as ApiErrorResponse);
+      }
+
+      // 2. Set Socket.IO authentication token.
+      socket.auth = {
+        token: accessToken,
+      };
+
+      // 3. Register notification listeners.
+      registerSocketListeners(dispatch);
+
+      // 4. Reconnect using the authenticated token.
+      if (socket.connected) {
+        socket.disconnect();
+      }
+
+      socket.connect();
+
+      return response;
+
+    } catch (error: unknown) {
+      return rejectWithValue({
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Login failed.",
+      } as ApiErrorResponse);
     }
   }
 );
+
 
 export const logoutUserThunk = createAsyncThunk<
   ApiResponse,
   string,
   { rejectValue: ApiErrorResponse }
->("auth/logout", async (payload, { rejectWithValue }) => {
-  const response = await logoutfns(payload);
+>(
+  "auth/logout",
+  async (payload, { rejectWithValue }) => {
+    try {
+      const response = await logoutfns(payload);
 
-  if (response?.success) {
-    // Remove notification listeners
-    removeSocketListeners();
+      if (!response?.success) {
+        return rejectWithValue(response);
+      }
 
-    // Disconnect socket
-    socket.disconnect();
+      // 1. Remove notification listeners.
+      removeSocketListeners();
 
-    return response;
+      // 2. Disconnect Socket.IO.
+      socket.disconnect();
+
+      return response;
+
+    } catch (error: unknown) {
+      return rejectWithValue({
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Logout failed.",
+      } as ApiErrorResponse);
+    }
   }
-
-  return rejectWithValue(response);
-});
+);
 
 export const becomeDriverThunk = createAsyncThunk<
   ApiResponse,

@@ -6,10 +6,12 @@ import store from "./store/store";
 import { Toaster } from "sonner";
 import { CssBaseline, ThemeProvider } from "@mui/material";
 import theme from "./theme/theme";
+import SocketInitializer from "./components/SocketInitializer";
 
 function App() {
   return (
     <>
+    <SocketInitializer />
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <Toaster richColors position="top-right" closeButton />
