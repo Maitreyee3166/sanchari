@@ -11,7 +11,6 @@ import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 import {
   openDriverDetailsDialog,
   openRideDialog,
-
 } from "../../../store/slice/ride.slice";
 
 import DriverDetailsDialog from "./DriverDetailsDialog";
@@ -22,7 +21,6 @@ export interface NearbyDriversCardProps {
 }
 
 const NearbyDriverCard: React.FC<NearbyDriversCardProps> = ({ driver }) => {
-  
   const dispatch = useAppDispatch();
 
   const { searchPayload, rideRequestStatuses } = useAppSelector(
@@ -79,27 +77,23 @@ const NearbyDriverCard: React.FC<NearbyDriversCardProps> = ({ driver }) => {
   // );
 
   const handleViewRide = (driver: any, type: "booked" | "new") => {
-  console.log("Selected driver:", driver);
-  console.log("Ride type:", type);
+    console.log("Selected driver:", driver);
+    console.log("Ride type:", type);
 
-  dispatch(
-    openRideDialog({
-      ride: driver,
-      rideType: type,
-    }),
-  );
-};
+    dispatch(
+      openRideDialog({
+        ride: driver,
+        rideType: type,
+      }),
+    );
+  };
 
   return (
     <>
       <section>
         <div className="mx-auto w-full max-w-6xl">
           <div>
-            
-            <div
-              
-              className="w-full min-w-0 rounded-[26px] border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-            >
+            <div className="w-full min-w-0 rounded-[26px] border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-700 text-lg font-bold text-white">
@@ -217,26 +211,26 @@ const NearbyDriverCard: React.FC<NearbyDriversCardProps> = ({ driver }) => {
                 </button>
 
                 <button
-  onClick={() => handleViewRide(driver, "new")}
-  disabled={requestStatus?.status === "pending"}
-  className={`flex shrink-0 items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition ${
-    requestStatus?.status === "pending"
-      ? "cursor-not-allowed bg-slate-400"
-      : "bg-emerald-600 hover:bg-emerald-700"
-  }`}
->
-  <CarFront size={17} />
+                  onClick={() => handleViewRide(driver, "new")}
+                  disabled={requestStatus?.status === "pending"}
+                  className={`flex shrink-0 items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition ${
+                    requestStatus?.status === "pending"
+                      ? "cursor-not-allowed bg-slate-400"
+                      : "bg-emerald-600 hover:bg-emerald-700"
+                  }`}
+                >
+                  <CarFront size={17} />
 
-  {requestStatus?.status === "pending"
-    ? "Request Sent"
-    : "Book Ride"}
-</button>
+                  {requestStatus?.status === "pending"
+                    ? "Request Sent"
+                    : "Book Ride"}
+                </button>
               </div>
             </div>
           </div>
         </div>
         <DriverDetailsDialog />
-      <BookingRideDetailsDialog />
+        <BookingRideDetailsDialog />
       </section>
     </>
   );

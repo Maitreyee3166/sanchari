@@ -29,6 +29,7 @@ app.use(
       "http://localhost:3000",
       "http://localhost:3001",
       "http://localhost:6899",
+      "https://sanchari-frontend-kappa.vercel.app"
     ],
     credentials: true,
   }),
