@@ -36,10 +36,13 @@ const RideRequestList = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const { rideRequests, isLoading } = useAppSelector((state) => state.driver);
+  const { rideRequests, rideRequestsResponse, isLoading } = useAppSelector(
+    (state) => state.driver,
+  );
 
   console.log(rideRequests);
-  
+  console.log("rideRequestsResponse?.fare", rideRequestsResponse?.fare);
+
   // Accept ride request
   const handleAccept = async (id: string) => {
     try {
@@ -470,7 +473,7 @@ const RideRequestList = () => {
                     mt: 0.3,
                   }}
                 >
-                  ₹ {ride.fare}
+                  ₹ {ride?.booking?.fare ?? ride.fare}
                 </Typography>
               </Box>
 
@@ -499,9 +502,9 @@ const RideRequestList = () => {
                   <Button
                     variant="outlined"
                     disabled={
-    !ride.booking?._id ||
-    ride.booking?.bookingStatus === "completed"
-  }
+                      !ride.booking?._id ||
+                      ride.booking?.bookingStatus === "completed"
+                    }
                     // disabled={!ride.booking?.rideId}
                     onClick={() => {
                       const bookingId = ride.booking?._id;

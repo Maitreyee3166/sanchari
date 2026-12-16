@@ -68,3 +68,24 @@ export interface VerifyPaymentPayload {
   razorpay_payment_id: string;
   razorpay_signature: string;
 }
+
+
+export interface ApiError {
+  message: string;
+}
+
+export interface VerifyPaymentResponse {
+  success: boolean;
+  message: string;
+  paymentStatus: "paid" | "processing" | "failed";
+  bookingStatus: string;
+  bookingId: string;
+  amount: number;
+  paidAt?: string;
+  paymentId?: string;
+}
+
+export interface CreatePaymentOrderPayload {
+  bookingId: string;
+  couponId?: string | null;
+}

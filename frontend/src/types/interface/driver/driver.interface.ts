@@ -27,7 +27,43 @@ export interface DriverRideRequest {
   status: "pending" | "accepted" | "rejected" | "cancelled";
   createdAt: string;
   booking: DriverBooking | null;
+  
+  
 }
+
+export interface passenger {
+      _id: string;
+      name: string;
+      email: string;
+      phone: string;
+      image: string;
+    }
+
+export interface booking {
+      _id:string;
+      rideId: string;
+      rideRequestId: string;
+      passengerId: string;
+      seatsBooked: number;
+      fare: number;
+      bookingStatus: string;
+      confirmedAt: string;
+      paymentStatus: string;
+    }
+
+export interface rideRequestsResponse {
+    _id: string;
+    driverId: string;
+    rideId: string;
+    pickupLocation: RideRequestLocation;
+    dropLocation:RideRequestLocation;
+    seatsRequested: number;
+    fare: number;
+    status: string;
+    createdAt: string;
+    passenger:  passenger | null,
+    booking: booking | null
+  }
 
 export interface DriverBooking {
   _id: string;
@@ -182,6 +218,7 @@ export interface DriverState {
 
   allRideSearch: string;
   selectedAllRide: DriverMyRide | null;
+  rideRequestsResponse: rideRequestsResponse | null;
 }
 
 export interface UpdateAvailabilityPayload {

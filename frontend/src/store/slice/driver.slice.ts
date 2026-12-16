@@ -74,6 +74,7 @@ const initialState: DriverState = {
   allRidesError: null,
   allRideSearch: "",
   selectedAllRide: null,
+  rideRequestsResponse: null
 };
 
 export const updateAvailabilityThunk = createAsyncThunk<
@@ -417,6 +418,11 @@ const driverSlice = createSlice({
           "driverRideRequestsAcceptThunk state.rideRequests",
           state.rideRequests,
         );
+
+        state.rideRequestsResponse = action.payload.rideRequestsResponse;
+
+        console.log("rideRequestsResponse in driverRideRequestsAcceptThunk", action.payload.rideRequestsResponse);
+        
 
         // console.log(acceptedRequest._id);
         state.rideRequests = state.rideRequests.map((request) =>

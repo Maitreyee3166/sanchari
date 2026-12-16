@@ -84,7 +84,8 @@ export interface Booking {
   confirmedAt: string;
   createdAt: string;
   updatedAt: string;
-
+ originalFare?: number;
+  fareUpdatedAt?: string | null;
   paymentStatus: "pending" | "paid" | "failed" | "processing";
 }
 
@@ -152,7 +153,11 @@ export interface CurrentBooking {
   rideRequestId: RideRequestDetails;
   driver: DriverDetails | null;
   seatsBooked: number;
+
   fare: number;
+  originalFare?: number;
+  fareUpdatedAt?: string | null;
+
   bookingStatus: "confirmed" | "completed" | "cancelled";
   paymentStatus: "pending" | "processing" | "paid" | "failed";
   paymentMethod: string | null;
@@ -164,18 +169,31 @@ export interface CurrentBooking {
   updatedAt: string;
 }
 
+export interface FareUpdatedPayload {
+  bookingId: string;
+  fare: number;
+  originalFare?: number;
+  fareUpdatedAt?: string | null;
+  discountCount?: number;
+  discountPercent?: number;
+  passengerCount?: number;
+}
+
 export interface BookingState {
   bookingRequests: RideRequest[];
   myBookings: Booking[];
   currentBooking: CurrentBooking | null;
   selectedBooking: Booking | null;
+
   isLoading: boolean;
   isError: boolean;
+
   driverLocation: DriverLocation | null;
   activeBooking: Booking | null;
+
   errorMessage: string;
 
   routeCoordinates: [number, number][];
-isRouteLoading: boolean;
+  isRouteLoading: boolean;
+  
 }
-

@@ -10,6 +10,7 @@
   rideId?: string | null;
   createdAt: string;
   read: boolean;
+  bookingId?: string;
 }
 
 

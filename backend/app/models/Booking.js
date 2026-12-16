@@ -2,7 +2,8 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-const bookingSchema = new Schema({
+const bookingSchema = new Schema(
+  {
     rideId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Ride",
@@ -27,19 +28,35 @@ const bookingSchema = new Schema({
       min: 1,
     },
 
+    // Original fare when booking is first created
+    originalFare: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    // Current fare (can decrease after another passenger joins)
     fare: {
       type: Number,
       required: true,
       min: 0,
     },
 
+    fareUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+
+    discountCount: {
+  type: Number,
+  default: 0,
+  min: 0,
+  max: 2,
+},
+
     bookingStatus: {
       type: String,
-      enum: [
-        "confirmed",
-        "cancelled",
-        "completed",
-      ],
+      enum: ["confirmed", "cancelled", "completed"],
       default: "confirmed",
     },
 
@@ -88,4 +105,5 @@ const bookingSchema = new Schema({
 );
 
 const BookingModel = mongoose.model("Booking", bookingSchema);
+
 module.exports = BookingModel;

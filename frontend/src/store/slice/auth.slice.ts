@@ -162,7 +162,6 @@ export const resetPasswordUserThunk = createAsyncThunk<
 //   return rejectWithValue(response);
 // });
 
-
 // export const loginUserThunk = createAsyncThunk<
 //   LoginResponse,
 //   LoginPayload,
@@ -190,96 +189,78 @@ export const resetPasswordUserThunk = createAsyncThunk<
 //   }
 // );
 
-
-
-
 export const loginUserThunk = createAsyncThunk<
   LoginResponse,
   LoginPayload,
   { rejectValue: ApiErrorResponse }
->(
-  "auth/login",
-  async (payload, { dispatch, rejectWithValue }) => {
-    try {
-      const response = await loginfns(payload);
+>("auth/login", async (payload, { dispatch, rejectWithValue }) => {
+  try {
+    const response = await loginfns(payload);
 
-      if (!response?.success) {
-        return rejectWithValue(response);
-      }
+    if (!response?.success) {
+      return rejectWithValue(response);
+    }
 
-      // 1. Get access token saved by loginfns.
-      const accessToken = Cookie.get("accessToken");
+    // 1. Get access token saved by loginfns.
+    const accessToken = Cookie.get("accessToken");
 
-      if (!accessToken) {
-        return rejectWithValue({
-          success: false,
-          message: "Access token not found.",
-        } as ApiErrorResponse);
-      }
-
-      // 2. Set Socket.IO authentication token.
-      socket.auth = {
-        token: accessToken,
-      };
-
-      // 3. Register notification listeners.
-      registerSocketListeners(dispatch);
-
-      // 4. Reconnect using the authenticated token.
-      if (socket.connected) {
-        socket.disconnect();
-      }
-
-      socket.connect();
-
-      return response;
-
-    } catch (error: unknown) {
+    if (!accessToken) {
       return rejectWithValue({
         success: false,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Login failed.",
+        message: "Access token not found.",
       } as ApiErrorResponse);
     }
-  }
-);
 
+    // 2. Set Socket.IO authentication token.
+    socket.auth = {
+      token: accessToken,
+    };
+
+    // 3. Register notification listeners.
+    registerSocketListeners(dispatch);
+
+    // 4. Reconnect using the authenticated token.
+    if (socket.connected) {
+      socket.disconnect();
+    }
+
+    socket.connect();
+
+    return response;
+  } catch (error: unknown) {
+    return rejectWithValue({
+      success: false,
+      message: error instanceof Error ? error.message : "Login failed.",
+    } as ApiErrorResponse);
+  }
+});
 
 export const logoutUserThunk = createAsyncThunk<
   ApiResponse,
   string,
   { rejectValue: ApiErrorResponse }
->(
-  "auth/logout",
-  async (payload, { rejectWithValue }) => {
-    try {
-      const response = await logoutfns(payload);
+>("auth/logout", async (payload, { rejectWithValue }) => {
+  try {
+    const response = await logoutfns(payload);
 
-      if (!response?.success) {
-        return rejectWithValue(response);
-      }
-
-      // 1. Remove notification listeners.
-      removeSocketListeners();
-
-      // 2. Disconnect Socket.IO.
-      socket.disconnect();
-
-      return response;
-
-    } catch (error: unknown) {
-      return rejectWithValue({
-        success: false,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Logout failed.",
-      } as ApiErrorResponse);
+    if (!response?.success) {
+      return rejectWithValue(response);
     }
+
+    // 1. Remove notification listeners.
+    removeSocketListeners();
+
+    // 2. Disconnect Socket.IO.
+    socket.disconnect();
+
+    return response;
+  } catch (error: unknown) {
+    return rejectWithValue({
+      success: false,
+      message: error instanceof Error ? error.message : "Logout failed.",
+    } as ApiErrorResponse);
   }
-);
+});
 
 export const becomeDriverThunk = createAsyncThunk<
   ApiResponse,
@@ -290,7 +271,6 @@ export const becomeDriverThunk = createAsyncThunk<
   async (payload: DriverApplicationPayload, { rejectWithValue }) => {
     console.log("data coming in authSlice", payload);
     const response = await becomeDriverfns(payload);
-    console.log("response in auth slice", response);
     if (response.success) {
       return response;
     } else {
@@ -309,16 +289,11 @@ const authSlice = createSlice({
     handleCloseAuthDialog: (state) => {
       state.authDialog = false;
     },
-    // handleAuthModeChange: (state, action) => {
-    //   console.log("auth mode payload", action);
-
-    //   state.authMode = action.payload;
-    // },
 
     handleAuthModeChange: (state, action) => {
-  state.authMode = action.payload;
-  state.authDialog = true;
-},
+      state.authMode = action.payload;
+      state.authDialog = true;
+    },
 
     setVerificationEmail: (state, action) => {
       state.verifyEmail = action.payload;

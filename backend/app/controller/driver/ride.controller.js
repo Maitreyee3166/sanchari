@@ -169,6 +169,8 @@ class DriverRidesController {
         ),
       }));
 
+      console.log("rideRequestsResponse", rideRequestsResponse);
+      
       return res.status(200).json({
         success: true,
         message: "Driver ride requests fetched successfully.",
@@ -185,249 +187,1079 @@ class DriverRidesController {
     }
   }
 
-  async acceptRideRequest(req, res) {
-    const session = await mongoose.startSession();
 
-    try {
-      const driverId = req.user.id;
-      const { rideRequestId } = req.params;
+async acceptRideRequest(req, res) {
+  const session = await mongoose.startSession();
 
-      if (!rideRequestId) {
-        return res.status(400).json({
-          success: false,
-          message: "Ride request ID is required.",
-        });
+  try {
+    const driverId = req.user.id;
+    const { rideRequestId } = req.params;
+
+    if (
+      !rideRequestId ||
+      !mongoose.Types.ObjectId.isValid(rideRequestId) ||
+      !mongoose.Types.ObjectId.isValid(driverId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid ride request ID is required.",
+      });
+    }
+
+    let acceptedRequest;
+    let acceptedRide;
+    let booking;
+
+    let existingPassengers = [];
+    let updatedFareBookings = [];
+    let passengerCount = 1;
+
+    await session.withTransaction(async () => {
+      // 1. Find pending, non-expired request
+      const rideRequest = await RideRequest.findOne({
+        _id: rideRequestId,
+        driverId,
+        status: "pending",
+        expiresAt: { $gt: new Date() },
+      }).session(session);
+
+      if (!rideRequest) {
+        const error = new Error(
+          "Ride request has expired or is no longer available."
+        );
+        error.status = 400;
+        throw error;
       }
 
-      let acceptedRequest;
-      let acceptedRide;
-      let booking;
-      let existingPassengers = [];
+      // 2. Check driver availability
+      const availability = await DriverAvailability.findOne({
+        driverId,
+        isAvailable: true,
+      }).session(session);
 
-      await session.withTransaction(async () => {
-        // 1. Find pending request that has not expired
-        const rideRequest = await RideRequest.findOne({
-          _id: rideRequestId,
+      if (!availability) {
+        const error = new Error("Driver is currently unavailable.");
+        error.status = 400;
+        throw error;
+      }
+
+      // 3. Check active ride
+      const activeRide = await Ride.findOne({
+        driverId,
+        status: { $in: ["scheduled", "ongoing"] },
+      }).session(session);
+
+      if (
+        activeRide &&
+        (!rideRequest.rideId ||
+          activeRide._id.toString() !== rideRequest.rideId.toString())
+      ) {
+        const error = new Error(
+          "You already have an active ride. Complete it before accepting another ride."
+        );
+        error.status = 409;
+        throw error;
+      }
+
+      // 4. Existing scheduled ride or new ride
+      if (rideRequest.rideId) {
+        // EXISTING SCHEDULED RIDE
+
+        const ride = await Ride.findOne({
+          _id: rideRequest.rideId,
           driverId,
-          status: "pending",
-          expiresAt: { $gt: new Date() },
+          status: "scheduled",
         }).session(session);
 
-        if (!rideRequest) {
-          const error = new Error(
-            "Ride request has expired or is no longer available.",
-          );
-          error.status = 400;
+        if (!ride) {
+          const error = new Error("Existing scheduled ride not found.");
+          error.status = 404;
           throw error;
         }
 
-        // 2. Check driver availability
-        const availability = await DriverAvailability.findOne({
-          driverId,
-          isAvailable: true,
+        // Prevent duplicate confirmed booking
+        const alreadyBooked = await Booking.findOne({
+          rideId: ride._id,
+          passengerId: rideRequest.passengerId,
+          bookingStatus: "confirmed",
         }).session(session);
 
-        if (!availability) {
-          const error = new Error("Driver is currently unavailable.");
-          error.status = 400;
-          throw error;
-        }
-
-        // 3. Check active ride
-        const activeRide = await Ride.findOne({
-          driverId,
-          status: { $in: ["scheduled", "ongoing"] },
-        }).session(session);
-
-        if (
-          activeRide &&
-          (!rideRequest.rideId ||
-            activeRide._id.toString() !== rideRequest.rideId.toString())
-        ) {
+        if (alreadyBooked) {
           const error = new Error(
-            "You already have an active ride. Complete it before accepting another ride.",
+            "Passenger is already booked on this ride."
           );
           error.status = 409;
           throw error;
         }
 
-        // 4. Existing ride or new ride
-        if (rideRequest.rideId) {
-          // EXISTING RIDE
-          const ride = await Ride.findOne({
-            _id: rideRequest.rideId,
+        // Get existing passengers before adding the new passenger
+        const oldBookings = await Booking.find({
+          rideId: ride._id,
+          bookingStatus: "confirmed",
+        })
+          .select("passengerId")
+          .session(session);
+
+        existingPassengers = [
+          ...new Set(
+            oldBookings.map((item) => item.passengerId.toString())
+          ),
+        ];
+
+        // Reserve seats atomically
+        const updatedRide = await Ride.findOneAndUpdate(
+          {
+            _id: ride._id,
             driverId,
             status: "scheduled",
-          }).session(session);
-
-          if (!ride) {
-            const error = new Error("Existing ride not found.");
-            error.status = 404;
-            throw error;
-          }
-
-          // Prevent duplicate booking
-          const alreadyBooked = await Booking.findOne({
-            rideId: ride._id,
-            passengerId: rideRequest.passengerId,
-            bookingStatus: "confirmed",
-          }).session(session);
-
-          if (alreadyBooked) {
-            const error = new Error(
-              "Passenger is already booked on this ride.",
-            );
-            error.status = 409;
-            throw error;
-          }
-
-          // Get existing passengers
-          const oldBookings = await Booking.find({
-            rideId: ride._id,
-            bookingStatus: "confirmed",
-          })
-            .select("passengerId")
-            .session(session);
-
-          existingPassengers = [
-            ...new Set(oldBookings.map((item) => item.passengerId.toString())),
-          ];
-
-          // Update available seats atomically
-          const updatedRide = await Ride.findOneAndUpdate(
-            {
-              _id: ride._id,
-              availableSeats: {
-                $gte: rideRequest.seatsRequested,
-              },
+            availableSeats: {
+              $gte: rideRequest.seatsRequested,
             },
-            {
-              $inc: {
-                availableSeats: -rideRequest.seatsRequested,
-              },
+          },
+          {
+            $inc: {
+              availableSeats: -rideRequest.seatsRequested,
             },
-            {
-              new: true,
-              session,
-            },
-          );
-
-          if (!updatedRide) {
-            const error = new Error("Not enough seats available.");
-            error.status = 400;
-            throw error;
+          },
+          {
+            new: true,
+            session,
           }
+        );
 
-          acceptedRide = updatedRide;
-        } else {
-          // NEW RIDE
-
-          if (availability.totalSeats < rideRequest.seatsRequested) {
-            const error = new Error("Not enough seats available.");
-            error.status = 400;
-            throw error;
-          }
-
-          const [newRide] = await Ride.create(
-            [
-              {
-                driverId,
-                pickupLocation: rideRequest.pickupLocation,
-                dropLocation: rideRequest.dropLocation,
-                totalSeats: availability.totalSeats,
-                availableSeats:
-                  availability.totalSeats - rideRequest.seatsRequested,
-                status: "scheduled",
-                departureTime: rideRequest.departureTime,
-              },
-            ],
-            { session },
-          );
-
-          acceptedRide = newRide;
-
-          // Attach ride to request
-          rideRequest.rideId = newRide._id;
+        if (!updatedRide) {
+          const error = new Error("Not enough seats available.");
+          error.status = 400;
+          throw error;
         }
 
-        // 5. Create booking
-        const [newBooking] = await Booking.create(
+        acceptedRide = updatedRide;
+      } else {
+        // NEW RIDE
+
+        if (availability.totalSeats < rideRequest.seatsRequested) {
+          const error = new Error("Not enough seats available.");
+          error.status = 400;
+          throw error;
+        }
+
+        const [newRide] = await Ride.create(
           [
             {
-              rideId: acceptedRide._id,
-              rideRequestId: rideRequest._id,
-              passengerId: rideRequest.passengerId,
-              seatsBooked: rideRequest.seatsRequested,
-              fare: rideRequest.fare,
-              bookingStatus: "confirmed",
-              confirmedAt: new Date(),
+              driverId,
+              pickupLocation: rideRequest.pickupLocation,
+              dropLocation: rideRequest.dropLocation,
+              totalSeats: availability.totalSeats,
+              availableSeats:
+                availability.totalSeats - rideRequest.seatsRequested,
+              status: "scheduled",
+              departureTime: rideRequest.departureTime,
             },
           ],
-          { session },
+          { session }
         );
 
-        booking = newBooking;
+        acceptedRide = newRide;
+        rideRequest.rideId = newRide._id;
+      }
 
-        // 6. Update ride request status
-        rideRequest.status = "accepted";
+      // 5. Create the new passenger booking
+      // New passenger ALWAYS starts at original fare with 0 discounts.
+      const [newBooking] = await Booking.create(
+        [
+          {
+            rideId: acceptedRide._id,
+            rideRequestId: rideRequest._id,
+            passengerId: rideRequest.passengerId,
+            seatsBooked: rideRequest.seatsRequested,
 
-        await rideRequest.save({ session });
+            fare: rideRequest.fare,
+            originalFare: rideRequest.fare,
+            fareUpdatedAt: null,
+            discountCount: 0,
 
-        acceptedRequest = rideRequest;
-      });
+            bookingStatus: "confirmed",
+            confirmedAt: new Date(),
+            paymentStatus: "pending",
+          },
+        ],
+        { session }
+      );
 
-      const io = req.app.get("io");
+      booking = newBooking;
 
-      if (io) {
-        // Check passenger room
-        const passengerRoom = `user:${acceptedRequest.passengerId.toString()}`;
+      // =========================================
+      // 6. APPLY INDIVIDUAL PASSENGER DISCOUNTS
+      // =========================================
 
-        console.log("Expected passenger room:", passengerRoom);
+      // Count all confirmed bookings after the new passenger joins.
+      const confirmedBookings = await Booking.find({
+        rideId: acceptedRide._id,
+        bookingStatus: "confirmed",
+      })
+        .select("_id")
+        .session(session);
 
-        console.log(
-          "Passenger room exists:",
-          io.sockets.adapter.rooms.has(passengerRoom),
+      passengerCount = confirmedBookings.length;
+
+      // Only EXISTING passengers can receive a discount.
+      // The newly joined passenger is excluded.
+      //
+      // Only update bookings that:
+      // - Are still confirmed
+      // - Have pending payment
+      // - Have not completed their trip
+      const eligibleBookings = await Booking.find({
+        rideId: acceptedRide._id,
+        _id: { $ne: newBooking._id },
+        bookingStatus: "confirmed",
+        paymentStatus: "pending",
+        tripCompletedAt: null,
+      }).session(session);
+
+      const now = new Date();
+      const bulkOperations = [];
+
+      for (const item of eligibleBookings) {
+        // How many 5% discounts has this passenger received?
+        const currentDiscountCount = Math.min(
+          2,
+          Math.max(0, Number(item.discountCount || 0))
         );
-        const passengerId = acceptedRequest.passengerId.toString();
 
-        const notification = {
+        // Maximum two discounts per passenger.
+        if (currentDiscountCount >= 2) {
+          continue;
+        }
+
+        // Give this existing passenger one more 5% discount.
+        const newDiscountCount = currentDiscountCount + 1;
+        const discountPercent = newDiscountCount * 5;
+
+        // Always calculate from original fare.
+        const baseFare =
+          Number.isFinite(Number(item.originalFare)) &&
+          item.originalFare !== undefined &&
+          item.originalFare !== null
+            ? Number(item.originalFare)
+            : Number(item.fare);
+
+        const discountedFare = Math.ceil(
+          baseFare * (1 - discountPercent / 100)
+        );
+
+        bulkOperations.push({
+          updateOne: {
+            filter: {
+              _id: item._id,
+              bookingStatus: "confirmed",
+              paymentStatus: "pending",
+              tripCompletedAt: null,
+              discountCount: { $lt: 2 },
+            },
+            update: {
+              $set: {
+                originalFare: baseFare,
+                fare: discountedFare,
+                discountCount: newDiscountCount,
+                fareUpdatedAt: now,
+              },
+            },
+          },
+        });
+      }
+
+      if (bulkOperations.length > 0) {
+        await Booking.bulkWrite(bulkOperations, { session });
+      }
+
+      // Fetch updated fares for Socket.IO notifications.
+      updatedFareBookings = await Booking.find({
+        rideId: acceptedRide._id,
+        _id: { $ne: newBooking._id },
+        bookingStatus: "confirmed",
+        paymentStatus: "pending",
+        tripCompletedAt: null,
+        fareUpdatedAt: now,
+      })
+        .select(
+          "_id rideId passengerId originalFare fare fareUpdatedAt discountCount seatsBooked"
+        )
+        .session(session)
+        .lean();
+
+      // 7. Update request status
+      rideRequest.status = "accepted";
+
+      await rideRequest.save({ session });
+
+      acceptedRequest = rideRequest;
+    });
+
+    // =========================================
+    // 8. SOCKET.IO EVENTS
+    // =========================================
+
+    const io = req.app.get("io");
+
+    if (io) {
+      const passengerId = acceptedRequest.passengerId.toString();
+
+      // Notify newly accepted passenger
+      io.to(`user:${passengerId}`).emit(
+        "rideRequestAccepted",
+        {
           id: acceptedRequest._id.toString(),
           title: "Ride Request Accepted",
           message: "The driver accepted your ride request.",
           type: "booking_accepted",
+
           rideRequestId: acceptedRequest._id,
           rideId: acceptedRide._id,
           bookingId: booking._id,
+
           driverId,
           passengerId,
+
+          // New passenger pays original fare.
+          fare: booking.fare,
+          originalFare: booking.originalFare,
+          discountCount: 0,
+          seatsBooked: booking.seatsBooked,
+
           createdAt: new Date(),
-        };
+        }
+      );
 
-        // Your existing notification code
-        io.to(passengerRoom).emit("rideRequestAccepted", notification);
-      }
+      // Notify existing passengers that someone joined.
+      existingPassengers.forEach((oldPassengerId) => {
+        io.to(`user:${oldPassengerId}`).emit(
+          "newPassengerJoinedRequest",
+          {
+            id: `${acceptedRide._id}-${passengerId}`,
+            title: "New Passenger Joined",
+            message: "A new passenger joined your scheduled ride.",
 
-      // 8. Success response
-      return res.status(200).json({
-        success: true,
-        message: "Ride request accepted successfully.",
-        data: {
-          ride: acceptedRide,
-          booking,
-          rideRequest: acceptedRequest,
-        },
+            rideId: acceptedRide._id,
+            newPassengerId: passengerId,
+            bookingId: booking._id,
+
+            createdAt: new Date(),
+          }
+        );
       });
-    } catch (error) {
-      console.error("Accept ride request error:", error);
 
-      return res.status(error.status || 500).json({
-        success: false,
-        message: error.message || "Failed to accept ride request.",
+      // Notify each passenger whose fare actually changed.
+      updatedFareBookings.forEach((item) => {
+        const passengerDiscountPercent =
+          Number(item.discountCount || 0) * 5;
+
+        io.to(`user:${item.passengerId.toString()}`).emit(
+          "fareUpdated",
+          {
+            id: item._id.toString(),
+            title: "Your Ride Fare Has Been Updated",
+            message: `You received another 5% discount. Your total discount is ${passengerDiscountPercent}%.`,
+
+            bookingId: item._id,
+            rideId: acceptedRide._id,
+            passengerId: item.passengerId,
+
+            originalFare: item.originalFare,
+            fare: item.fare,
+            fareUpdatedAt: item.fareUpdatedAt,
+
+            discountCount: item.discountCount,
+            discountPercent: passengerDiscountPercent,
+            passengerCount,
+
+            createdAt: new Date(),
+          }
+        );
       });
-    } finally {
-      await session.endSession();
     }
+
+    // =========================================
+    // 9. SUCCESS RESPONSE
+    // =========================================
+
+    console.log("updatedFareBookings", updatedFareBookings);
+    
+    return res.status(200).json({
+      success: true,
+      message: "Ride request accepted successfully.",
+
+      data: {
+        ride: acceptedRide,
+        booking,
+        rideRequest: acceptedRequest,
+
+        sharedFare: {
+          passengerCount,
+          updatedBookings: updatedFareBookings,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Accept ride request error:", error);
+
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || "Failed to accept ride request.",
+    });
+  } finally {
+    await session.endSession();
   }
+}
+
+
+  // async acceptRideRequest(req, res) {
+  //   const session = await mongoose.startSession();
+
+  //   try {
+  //     const driverId = req.user.id;
+  //     const { rideRequestId } = req.params;
+
+  //     if (!rideRequestId) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Ride request ID is required.",
+  //       });
+  //     }
+
+  //     let acceptedRequest;
+  //     let acceptedRide;
+  //     let booking;
+  //     let existingPassengers = [];
+
+  //     await session.withTransaction(async () => {
+  //       // 1. Find pending request that has not expired
+  //       const rideRequest = await RideRequest.findOne({
+  //         _id: rideRequestId,
+  //         driverId,
+  //         status: "pending",
+  //         expiresAt: { $gt: new Date() },
+  //       }).session(session);
+
+  //       if (!rideRequest) {
+  //         const error = new Error(
+  //           "Ride request has expired or is no longer available.",
+  //         );
+  //         error.status = 400;
+  //         throw error;
+  //       }
+
+  //       // 2. Check driver availability
+  //       const availability = await DriverAvailability.findOne({
+  //         driverId,
+  //         isAvailable: true,
+  //       }).session(session);
+
+  //       if (!availability) {
+  //         const error = new Error("Driver is currently unavailable.");
+  //         error.status = 400;
+  //         throw error;
+  //       }
+
+  //       // 3. Check active ride
+  //       const activeRide = await Ride.findOne({
+  //         driverId,
+  //         status: { $in: ["scheduled", "ongoing"] },
+  //       }).session(session);
+
+  //       if (
+  //         activeRide &&
+  //         (!rideRequest.rideId ||
+  //           activeRide._id.toString() !== rideRequest.rideId.toString())
+  //       ) {
+  //         const error = new Error(
+  //           "You already have an active ride. Complete it before accepting another ride.",
+  //         );
+  //         error.status = 409;
+  //         throw error;
+  //       }
+
+  //       // 4. Existing ride or new ride
+  //       if (rideRequest.rideId) {
+  //         // EXISTING RIDE
+  //         const ride = await Ride.findOne({
+  //           _id: rideRequest.rideId,
+  //           driverId,
+  //           status: "scheduled",
+  //         }).session(session);
+
+  //         if (!ride) {
+  //           const error = new Error("Existing ride not found.");
+  //           error.status = 404;
+  //           throw error;
+  //         }
+
+  //         // Prevent duplicate booking
+  //         const alreadyBooked = await Booking.findOne({
+  //           rideId: ride._id,
+  //           passengerId: rideRequest.passengerId,
+  //           bookingStatus: "confirmed",
+  //         }).session(session);
+
+  //         if (alreadyBooked) {
+  //           const error = new Error(
+  //             "Passenger is already booked on this ride.",
+  //           );
+  //           error.status = 409;
+  //           throw error;
+  //         }
+
+  //         // Get existing passengers
+  //         const oldBookings = await Booking.find({
+  //           rideId: ride._id,
+  //           bookingStatus: "confirmed",
+  //         })
+  //           .select("passengerId")
+  //           .session(session);
+
+  //         existingPassengers = [
+  //           ...new Set(oldBookings.map((item) => item.passengerId.toString())),
+  //         ];
+
+  //         // Update available seats atomically
+  //         const updatedRide = await Ride.findOneAndUpdate(
+  //           {
+  //             _id: ride._id,
+  //             availableSeats: {
+  //               $gte: rideRequest.seatsRequested,
+  //             },
+  //           },
+  //           {
+  //             $inc: {
+  //               availableSeats: -rideRequest.seatsRequested,
+  //             },
+  //           },
+  //           {
+  //             new: true,
+  //             session,
+  //           },
+  //         );
+
+  //         if (!updatedRide) {
+  //           const error = new Error("Not enough seats available.");
+  //           error.status = 400;
+  //           throw error;
+  //         }
+
+  //         acceptedRide = updatedRide;
+  //       } else {
+  //         // NEW RIDE
+
+  //         if (availability.totalSeats < rideRequest.seatsRequested) {
+  //           const error = new Error("Not enough seats available.");
+  //           error.status = 400;
+  //           throw error;
+  //         }
+
+  //         const [newRide] = await Ride.create(
+  //           [
+  //             {
+  //               driverId,
+  //               pickupLocation: rideRequest.pickupLocation,
+  //               dropLocation: rideRequest.dropLocation,
+  //               totalSeats: availability.totalSeats,
+  //               availableSeats:
+  //                 availability.totalSeats - rideRequest.seatsRequested,
+  //               status: "scheduled",
+  //               departureTime: rideRequest.departureTime,
+  //             },
+  //           ],
+  //           { session },
+  //         );
+
+  //         acceptedRide = newRide;
+
+  //         // Attach ride to request
+  //         rideRequest.rideId = newRide._id;
+  //       }
+
+  //       // 5. Create booking
+  //       const [newBooking] = await Booking.create(
+  //         [
+  //           {
+  //             rideId: acceptedRide._id,
+  //             rideRequestId: rideRequest._id,
+  //             passengerId: rideRequest.passengerId,
+  //             seatsBooked: rideRequest.seatsRequested,
+  //             fare: rideRequest.fare,
+  //             bookingStatus: "confirmed",
+  //             confirmedAt: new Date(),
+  //           },
+  //         ],
+  //         { session },
+  //       );
+
+  //       booking = newBooking;
+
+  //       // 6. Update ride request status
+  //       rideRequest.status = "accepted";
+
+  //       await rideRequest.save({ session });
+
+  //       acceptedRequest = rideRequest;
+  //     });
+
+  //     const io = req.app.get("io");
+
+  //     if (io) {
+  //       // Check passenger room
+  //       const passengerRoom = `user:${acceptedRequest.passengerId.toString()}`;
+
+  //       console.log("Expected passenger room:", passengerRoom);
+
+  //       console.log(
+  //         "Passenger room exists:",
+  //         io.sockets.adapter.rooms.has(passengerRoom),
+  //       );
+  //       const passengerId = acceptedRequest.passengerId.toString();
+
+  //       const notification = {
+  //         id: acceptedRequest._id.toString(),
+  //         title: "Ride Request Accepted",
+  //         message: "The driver accepted your ride request.",
+  //         type: "booking_accepted",
+  //         rideRequestId: acceptedRequest._id,
+  //         rideId: acceptedRide._id,
+  //         bookingId: booking._id,
+  //         driverId,
+  //         passengerId,
+  //         createdAt: new Date(),
+  //       };
+
+  //       // Your existing notification code
+  //       io.to(passengerRoom).emit("rideRequestAccepted", notification);
+  //     }
+
+  //     // 8. Success response
+  //     return res.status(200).json({
+  //       success: true,
+  //       message: "Ride request accepted successfully.",
+  //       data: {
+  //         ride: acceptedRide,
+  //         booking,
+  //         rideRequest: acceptedRequest,
+  //       },
+  //     });
+  //   } catch (error) {
+  //     console.error("Accept ride request error:", error);
+
+  //     return res.status(error.status || 500).json({
+  //       success: false,
+  //       message: error.message || "Failed to accept ride request.",
+  //     });
+  //   } finally {
+  //     await session.endSession();
+  //   }
+  // }
+
+
+
+// async acceptRideRequest(req, res) {
+//   const session = await mongoose.startSession();
+
+//   try {
+//     const driverId = req.user.id;
+//     const { rideRequestId } = req.params;
+
+//     if (
+//       !rideRequestId ||
+//       !mongoose.Types.ObjectId.isValid(rideRequestId) ||
+//       !mongoose.Types.ObjectId.isValid(driverId)
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Valid ride request ID is required.",
+//       });
+//     }
+
+//     let acceptedRequest;
+//     let acceptedRide;
+//     let booking;
+
+//     let existingPassengers = [];
+//     let updatedFareBookings = [];
+//     let passengerCount = 1;
+//     let discountPercent = 0;
+
+//     await session.withTransaction(async () => {
+//       // 1. Find pending, non-expired request
+//       const rideRequest = await RideRequest.findOne({
+//         _id: rideRequestId,
+//         driverId,
+//         status: "pending",
+//         expiresAt: { $gt: new Date() },
+//       }).session(session);
+
+//       if (!rideRequest) {
+//         const error = new Error(
+//           "Ride request has expired or is no longer available."
+//         );
+//         error.status = 400;
+//         throw error;
+//       }
+
+//       // 2. Check driver availability
+//       const availability = await DriverAvailability.findOne({
+//         driverId,
+//         isAvailable: true,
+//       }).session(session);
+
+//       if (!availability) {
+//         const error = new Error("Driver is currently unavailable.");
+//         error.status = 400;
+//         throw error;
+//       }
+
+//       // 3. Check active ride
+//       const activeRide = await Ride.findOne({
+//         driverId,
+//         status: { $in: ["scheduled", "ongoing"] },
+//       }).session(session);
+
+//       if (
+//         activeRide &&
+//         (!rideRequest.rideId ||
+//           activeRide._id.toString() !== rideRequest.rideId.toString())
+//       ) {
+//         const error = new Error(
+//           "You already have an active ride. Complete it before accepting another ride."
+//         );
+//         error.status = 409;
+//         throw error;
+//       }
+
+//       // 4. Existing ride or new ride
+//       if (rideRequest.rideId) {
+//         // EXISTING SCHEDULED RIDE
+
+//         const ride = await Ride.findOne({
+//           _id: rideRequest.rideId,
+//           driverId,
+//           status: "scheduled",
+//         }).session(session);
+
+//         if (!ride) {
+//           const error = new Error("Existing scheduled ride not found.");
+//           error.status = 404;
+//           throw error;
+//         }
+
+//         // Prevent duplicate confirmed booking
+//         const alreadyBooked = await Booking.findOne({
+//           rideId: ride._id,
+//           passengerId: rideRequest.passengerId,
+//           bookingStatus: "confirmed",
+//         }).session(session);
+
+//         if (alreadyBooked) {
+//           const error = new Error(
+//             "Passenger is already booked on this ride."
+//           );
+//           error.status = 409;
+//           throw error;
+//         }
+
+//         // Get existing passengers
+//         const oldBookings = await Booking.find({
+//           rideId: ride._id,
+//           bookingStatus: "confirmed",
+//         })
+//           .select("passengerId")
+//           .session(session);
+
+//         existingPassengers = [
+//           ...new Set(
+//             oldBookings.map((item) => item.passengerId.toString())
+//           ),
+//         ];
+
+//         // Reserve seats atomically
+//         const updatedRide = await Ride.findOneAndUpdate(
+//           {
+//             _id: ride._id,
+//             driverId,
+//             status: "scheduled",
+//             availableSeats: {
+//               $gte: rideRequest.seatsRequested,
+//             },
+//           },
+//           {
+//             $inc: {
+//               availableSeats: -rideRequest.seatsRequested,
+//             },
+//           },
+//           {
+//             new: true,
+//             session,
+//           }
+//         );
+
+//         if (!updatedRide) {
+//           const error = new Error("Not enough seats available.");
+//           error.status = 400;
+//           throw error;
+//         }
+
+//         acceptedRide = updatedRide;
+//       } else {
+//         // NEW RIDE
+
+//         if (availability.totalSeats < rideRequest.seatsRequested) {
+//           const error = new Error("Not enough seats available.");
+//           error.status = 400;
+//           throw error;
+//         }
+
+//         const [newRide] = await Ride.create(
+//           [
+//             {
+//               driverId,
+//               pickupLocation: rideRequest.pickupLocation,
+//               dropLocation: rideRequest.dropLocation,
+//               totalSeats: availability.totalSeats,
+//               availableSeats:
+//                 availability.totalSeats - rideRequest.seatsRequested,
+//               status: "scheduled",
+//               departureTime: rideRequest.departureTime,
+//             },
+//           ],
+//           { session }
+//         );
+
+//         acceptedRide = newRide;
+//         rideRequest.rideId = newRide._id;
+//       }
+
+//       // 5. Create new booking
+//       const [newBooking] = await Booking.create(
+//         [
+//           {
+//             rideId: acceptedRide._id,
+//             rideRequestId: rideRequest._id,
+//             passengerId: rideRequest.passengerId,
+//             seatsBooked: rideRequest.seatsRequested,
+
+//             fare: rideRequest.fare,
+//             originalFare: rideRequest.fare,
+//             fareUpdatedAt: null,
+
+//             bookingStatus: "confirmed",
+//             confirmedAt: new Date(),
+//             paymentStatus: "pending",
+//           },
+//         ],
+//         { session }
+//       );
+
+//       booking = newBooking;
+
+//       // =========================================
+//       // 6. RECALCULATE SHARED RIDE FARES
+//       // =========================================
+
+//       // Count all currently confirmed bookings.
+//       const confirmedBookings = await Booking.find({
+//         rideId: acceptedRide._id,
+//         bookingStatus: "confirmed",
+//       })
+//         .select("_id passengerId")
+//         .session(session);
+
+//       passengerCount = confirmedBookings.length;
+
+//       // Every additional booking gives 10% discount.
+//       // Maximum discount is 90%.
+//       discountPercent = Math.min(
+//         90,
+//         Math.max(0, (passengerCount - 1) * 10)
+//       );
+
+//       // Only update passengers whose trips are not completed
+//       // and whose payments have not started.
+//       if (passengerCount > 1) {
+//         const eligibleBookings = await Booking.find({
+//           rideId: acceptedRide._id,
+//           bookingStatus: "confirmed",
+//           paymentStatus: "pending",
+//           tripCompletedAt: null,
+//         }).session(session);
+
+//         const now = new Date();
+
+//         const bulkOperations = eligibleBookings.map((item) => {
+//           // Preserve original fare.
+//           // Fallback supports older documents that lack originalFare.
+//           const baseFare =
+//             Number.isFinite(Number(item.originalFare)) &&
+//             item.originalFare !== undefined &&
+//             item.originalFare !== null
+//               ? Number(item.originalFare)
+//               : Number(item.fare);
+
+//           const newFare = Math.ceil(
+//             baseFare * (1 - discountPercent / 100)
+//           );
+
+//           return {
+//             updateOne: {
+//               filter: {
+//                 _id: item._id,
+//                 bookingStatus: "confirmed",
+//                 paymentStatus: "pending",
+//                 tripCompletedAt: null,
+//               },
+//               update: {
+//                 $set: {
+//                   originalFare: baseFare,
+//                   fare: newFare,
+//                   fareUpdatedAt: now,
+//                 },
+//               },
+//             },
+//           };
+//         });
+
+//         if (bulkOperations.length > 0) {
+//           await Booking.bulkWrite(bulkOperations, { session });
+//         }
+
+//         // Fetch updated bookings for Socket.IO
+//         updatedFareBookings = await Booking.find({
+//           rideId: acceptedRide._id,
+//           bookingStatus: "confirmed",
+//           paymentStatus: "pending",
+//           tripCompletedAt: null,
+//         })
+//           .select(
+//             "_id rideId passengerId originalFare fare fareUpdatedAt seatsBooked"
+//           )
+//           .session(session)
+//           .lean();
+//       }
+
+//       // 7. Update request status
+//       rideRequest.status = "accepted";
+
+//       await rideRequest.save({ session });
+
+//       acceptedRequest = rideRequest;
+//     });
+
+//     // =========================================
+//     // 8. SOCKET.IO EVENTS
+//     // =========================================
+
+//     const io = req.app.get("io");
+
+//     if (io) {
+//       const passengerId = acceptedRequest.passengerId.toString();
+
+//       // Notify newly accepted passenger
+//       io.to(`user:${passengerId}`).emit(
+//         "rideRequestAccepted",
+//         {
+//           id: acceptedRequest._id.toString(),
+//           title: "Ride Request Accepted",
+//           message: "The driver accepted your ride request.",
+//           type: "booking_accepted",
+
+//           rideRequestId: acceptedRequest._id,
+//           rideId: acceptedRide._id,
+//           bookingId: booking._id,
+
+//           driverId,
+//           passengerId,
+
+//           fare: booking.fare,
+//           seatsBooked: booking.seatsBooked,
+
+//           createdAt: new Date(),
+//         }
+//       );
+
+//       // Notify existing passengers that someone joined
+//       existingPassengers.forEach((oldPassengerId) => {
+//         io.to(`user:${oldPassengerId}`).emit(
+//           "newPassengerJoinedRequest",
+//           {
+//             id: `${acceptedRide._id}-${passengerId}`,
+//             title: "New Passenger Joined",
+//             message: "A new passenger joined your scheduled ride.",
+
+//             rideId: acceptedRide._id,
+//             newPassengerId: passengerId,
+//             bookingId: booking._id,
+
+//             createdAt: new Date(),
+//           }
+//         );
+//       });
+
+//       // Notify every eligible passenger about their new fare
+//       updatedFareBookings.forEach((item) => {
+//         io.to(`user:${item.passengerId.toString()}`).emit(
+//           "fareUpdated",
+//           {
+//             id: item._id.toString(),
+//             title: "Your Ride Fare Has Been Updated",
+//             message: `Your ride fare has been reduced by ${discountPercent}%.`,
+
+//             bookingId: item._id,
+//             rideId: acceptedRide._id,
+//             passengerId: item.passengerId,
+
+//             originalFare: item.originalFare,
+//             fare: item.fare,
+//             fareUpdatedAt: item.fareUpdatedAt,
+
+//             discountPercent,
+//             passengerCount,
+
+//             createdAt: new Date(),
+//           }
+//         );
+//       });
+//     }
+
+//     // =========================================
+//     // 9. SUCCESS RESPONSE
+//     // =========================================
+
+//     return res.status(200).json({
+//       success: true,
+//       message: "Ride request accepted successfully.",
+
+//       data: {
+//         ride: acceptedRide,
+//         booking,
+//         rideRequest: acceptedRequest,
+
+//         sharedFare: {
+//           passengerCount,
+//           discountPercent,
+//           updatedBookings: updatedFareBookings,
+//         },
+//       },
+//     });
+
+//   } catch (error) {
+//     console.error("Accept ride request error:", error);
+
+//     return res.status(error.status || 500).json({
+//       success: false,
+//       message: error.message || "Failed to accept ride request.",
+//     });
+
+//   } finally {
+//     await session.endSession();
+//   }
+// }
+
 
   async rejectRideRequest(req, res) {
     try {
@@ -1688,168 +2520,358 @@ class DriverRidesController {
     }
   }
 
-  async completeRide(req, res) {
-    const session = await mongoose.startSession();
+//   async completeRide(req, res) {
+//     const session = await mongoose.startSession();
 
-    try {
-      const driverId = req.user.id;
-      const { bookingId } = req.params;
+//     try {
+//       const driverId = req.user.id;
+//       const { bookingId } = req.params;
 
-      // 1. Validate IDs
-      if (
-        !mongoose.Types.ObjectId.isValid(bookingId) ||
-        !mongoose.Types.ObjectId.isValid(driverId)
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid booking or driver ID.",
-        });
+//       // 1. Validate IDs
+//       if (
+//         !mongoose.Types.ObjectId.isValid(bookingId) ||
+//         !mongoose.Types.ObjectId.isValid(driverId)
+//       ) {
+//         return res.status(400).json({
+//           success: false,
+//           message: "Invalid booking or driver ID.",
+//         });
+//       }
+
+//       const bookingObjectId = new mongoose.Types.ObjectId(bookingId);
+//       const driverObjectId = new mongoose.Types.ObjectId(driverId);
+
+//       let completedBooking;
+//       let rideId;
+//       let completedAt;
+
+//       // 2. Run transaction
+//       await session.withTransaction(async () => {
+//         // Find the selected passenger's booking
+//         const booking = await Booking.findOne({
+//           _id: bookingObjectId,
+//           bookingStatus: "confirmed",
+//           tripCompletedAt: null,
+//         })
+//           .session(session)
+//           .lean();
+
+//         if (!booking) {
+//           throw new Error("BOOKING_NOT_FOUND");
+//         }
+
+//         // Find the shared ride and verify driver ownership
+//         const ride = await Ride.findOne({
+//           _id: booking.rideId,
+//           driverId: driverObjectId,
+//           status: { $in: ["scheduled", "ongoing"] },
+//         })
+//           .session(session)
+//           .lean();
+
+//         if (!ride) {
+//           throw new Error("RIDE_NOT_FOUND");
+//         }
+
+//         rideId = ride._id;
+//         completedAt = new Date();
+
+//         // 3. Complete ONLY this passenger's booking
+//         // const bookingUpdate = await Booking.updateOne(
+//         //   {
+//         //     _id: bookingObjectId,
+//         //     rideId,
+//         //     bookingStatus: "confirmed",
+//         //     tripCompletedAt: null,
+//         //   },
+//         //   {
+//         //     $set: {
+//         //       tripCompletedAt: completedAt,
+//         //       paymentStatus: "pending",
+//         //     },
+//         //   },
+//         //   { session },
+//         // );
+
+//         const bookingUpdate = await Booking.updateOne(
+//   {
+//     _id: bookingObjectId,
+//     rideId,
+//     bookingStatus: "confirmed",
+//     tripCompletedAt: null,
+//   },
+//   {
+//     $set: {
+//       bookingStatus: "completed",
+//       tripCompletedAt: completedAt,
+//       paymentStatus: "pending",
+//     },
+//   },
+//   { session },
+// );
+
+//         if (bookingUpdate.modifiedCount !== 1) {
+//           throw new Error("BOOKING_ALREADY_COMPLETED");
+//         }
+
+//         // 4. Fetch the updated booking
+//         completedBooking = await Booking.findById(bookingObjectId)
+//           .session(session)
+//           .lean();
+
+//         // IMPORTANT:
+//         // Do not update Ride.status here.
+//         // Other passengers may still be travelling.
+//       });
+
+//       // 5. Socket.IO notification to ONLY this passenger
+//       const io = req.app.get("io");
+
+//       if (io) {
+//         io.to(`user:${completedBooking.passengerId.toString()}`).emit(
+//           "rideCompleted",
+//           {
+//             bookingId: completedBooking._id,
+//             rideId: completedBooking.rideId,
+//             passengerId: completedBooking.passengerId,
+//             fare: completedBooking.fare,
+//             seatsBooked: completedBooking.seatsBooked,
+//             paymentStatus: "pending",
+//             tripCompletedAt: completedAt,
+//             message:
+//               "Your journey is completed. Please complete your payment.",
+//           },
+//         );
+//       }
+
+//       // 6. Response
+//       return res.status(200).json({
+//         success: true,
+//         message: "Passenger journey completed. Payment is now pending.",
+//         data: {
+//           booking: completedBooking,
+//           rideId,
+//           paymentStatus: "pending",
+//         },
+//       });
+//     } catch (error) {
+//       console.error("Complete Passenger Ride Error:", error);
+
+//       const errors = {
+//         BOOKING_NOT_FOUND: {
+//           status: 404,
+//           message: "Booking not found, already completed, or not eligible.",
+//         },
+//         RIDE_NOT_FOUND: {
+//           status: 404,
+//           message: "Ride not found or you are not authorized.",
+//         },
+//         BOOKING_ALREADY_COMPLETED: {
+//           status: 409,
+//           message: "This passenger's journey has already been completed.",
+//         },
+//       };
+
+//       const knownError = errors[error.message];
+
+//       return res.status(knownError?.status || 500).json({
+//         success: false,
+//         message: knownError?.message || "Internal server error.",
+//       });
+//     } finally {
+//       await session.endSession();
+//     }
+//   }
+
+
+async completeRide(req, res) {
+  const session = await mongoose.startSession();
+
+  try {
+    const driverId = req.user?.id;
+    const { bookingId } = req.params;
+
+    // 1. Validate IDs
+    if (
+      !driverId ||
+      !mongoose.Types.ObjectId.isValid(driverId) ||
+      !mongoose.Types.ObjectId.isValid(bookingId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking or driver ID.",
+      });
+    }
+
+    const bookingObjectId = new mongoose.Types.ObjectId(bookingId);
+    const driverObjectId = new mongoose.Types.ObjectId(driverId);
+
+    let completedBooking = null;
+    let rideId = null;
+    let completedAt = null;
+    let isRideFullyCompleted = false;
+
+    // 2. Execute transaction
+    await session.withTransaction(async () => {
+      // Find the selected passenger's booking
+      const booking = await Booking.findOne({
+        _id: bookingObjectId,
+        bookingStatus: "confirmed",
+        tripCompletedAt: null,
+      })
+        .session(session)
+        .lean();
+
+      if (!booking) {
+        throw new Error("BOOKING_NOT_FOUND");
       }
 
-      const bookingObjectId = new mongoose.Types.ObjectId(bookingId);
-      const driverObjectId = new mongoose.Types.ObjectId(driverId);
+      // Verify that this ride belongs to the logged-in driver
+      const ride = await Ride.findOne({
+        _id: booking.rideId,
+        driverId: driverObjectId,
+        status: { $in: ["scheduled", "ongoing"] },
+      })
+        .session(session)
+        .lean();
 
-      let completedBooking;
-      let rideId;
-      let completedAt;
+      if (!ride) {
+        throw new Error("RIDE_NOT_FOUND");
+      }
 
-      // 2. Run transaction
-      await session.withTransaction(async () => {
-        // Find the selected passenger's booking
-        const booking = await Booking.findOne({
+      rideId = ride._id;
+      completedAt = new Date();
+
+      // 3. Complete ONLY the selected passenger's booking
+      const bookingUpdate = await Booking.updateOne(
+        {
           _id: bookingObjectId,
+          rideId,
           bookingStatus: "confirmed",
           tripCompletedAt: null,
-        })
-          .session(session)
-          .lean();
-
-        if (!booking) {
-          throw new Error("BOOKING_NOT_FOUND");
-        }
-
-        // Find the shared ride and verify driver ownership
-        const ride = await Ride.findOne({
-          _id: booking.rideId,
-          driverId: driverObjectId,
-          status: { $in: ["scheduled", "ongoing"] },
-        })
-          .session(session)
-          .lean();
-
-        if (!ride) {
-          throw new Error("RIDE_NOT_FOUND");
-        }
-
-        rideId = ride._id;
-        completedAt = new Date();
-
-        // 3. Complete ONLY this passenger's booking
-        // const bookingUpdate = await Booking.updateOne(
-        //   {
-        //     _id: bookingObjectId,
-        //     rideId,
-        //     bookingStatus: "confirmed",
-        //     tripCompletedAt: null,
-        //   },
-        //   {
-        //     $set: {
-        //       tripCompletedAt: completedAt,
-        //       paymentStatus: "pending",
-        //     },
-        //   },
-        //   { session },
-        // );
-
-        const bookingUpdate = await Booking.updateOne(
-  {
-    _id: bookingObjectId,
-    rideId,
-    bookingStatus: "confirmed",
-    tripCompletedAt: null,
-  },
-  {
-    $set: {
-      bookingStatus: "completed",
-      tripCompletedAt: completedAt,
-      paymentStatus: "pending",
-    },
-  },
-  { session },
-);
-
-        if (bookingUpdate.modifiedCount !== 1) {
-          throw new Error("BOOKING_ALREADY_COMPLETED");
-        }
-
-        // 4. Fetch the updated booking
-        completedBooking = await Booking.findById(bookingObjectId)
-          .session(session)
-          .lean();
-
-        // IMPORTANT:
-        // Do not update Ride.status here.
-        // Other passengers may still be travelling.
-      });
-
-      // 5. Socket.IO notification to ONLY this passenger
-      const io = req.app.get("io");
-
-      if (io) {
-        io.to(`user:${completedBooking.passengerId.toString()}`).emit(
-          "rideCompleted",
-          {
-            bookingId: completedBooking._id,
-            rideId: completedBooking.rideId,
-            passengerId: completedBooking.passengerId,
-            fare: completedBooking.fare,
-            seatsBooked: completedBooking.seatsBooked,
-            paymentStatus: "pending",
+        },
+        {
+          $set: {
+            bookingStatus: "completed",
             tripCompletedAt: completedAt,
-            message:
-              "Your journey is completed. Please complete your payment.",
+            paymentStatus: "pending",
           },
-        );
+        },
+        { session }
+      );
+
+      if (bookingUpdate.modifiedCount !== 1) {
+        throw new Error("BOOKING_ALREADY_COMPLETED");
       }
 
-      // 6. Response
-      return res.status(200).json({
-        success: true,
-        message: "Passenger journey completed. Payment is now pending.",
-        data: {
-          booking: completedBooking,
-          rideId,
+      // 4. Check whether other passengers are still travelling
+      const remainingBookings = await Booking.countDocuments({
+        rideId,
+        bookingStatus: "confirmed",
+      }).session(session);
+
+      // 5. Complete the overall ride only when no passengers remain
+      if (remainingBookings === 0) {
+        const rideUpdate = await Ride.updateOne(
+          {
+            _id: rideId,
+            driverId: driverObjectId,
+            status: { $in: ["scheduled", "ongoing"] },
+          },
+          {
+            $set: {
+              status: "completed",
+              driverCompletedAt: completedAt,
+            },
+          },
+          { session }
+        );
+
+        if (rideUpdate.modifiedCount !== 1) {
+          throw new Error("RIDE_COMPLETION_FAILED");
+        }
+
+        isRideFullyCompleted = true;
+      }
+
+      // 6. Get updated passenger booking
+      completedBooking = await Booking.findById(bookingObjectId)
+        .session(session)
+        .lean();
+
+      if (!completedBooking) {
+        throw new Error("BOOKING_NOT_FOUND");
+      }
+    });
+
+    // 7. Notify ONLY the passenger whose journey was completed
+    const io = req.app.get("io");
+
+    if (io && completedBooking?.passengerId) {
+      io.to(`user:${completedBooking.passengerId.toString()}`).emit(
+        "rideCompleted",
+        {
+          bookingId: completedBooking._id,
+          rideId: completedBooking.rideId,
+          passengerId: completedBooking.passengerId,
+          fare: completedBooking.fare,
+          seatsBooked: completedBooking.seatsBooked,
+          bookingStatus: "completed",
           paymentStatus: "pending",
-        },
-      });
-    } catch (error) {
-      console.error("Complete Passenger Ride Error:", error);
-
-      const errors = {
-        BOOKING_NOT_FOUND: {
-          status: 404,
-          message: "Booking not found, already completed, or not eligible.",
-        },
-        RIDE_NOT_FOUND: {
-          status: 404,
-          message: "Ride not found or you are not authorized.",
-        },
-        BOOKING_ALREADY_COMPLETED: {
-          status: 409,
-          message: "This passenger's journey has already been completed.",
-        },
-      };
-
-      const knownError = errors[error.message];
-
-      return res.status(knownError?.status || 500).json({
-        success: false,
-        message: knownError?.message || "Internal server error.",
-      });
-    } finally {
-      await session.endSession();
+          tripCompletedAt: completedAt,
+          isRideFullyCompleted,
+          message:
+            "Your journey is completed. Please complete your payment.",
+        }
+      );
     }
+
+    // 8. Response
+    return res.status(200).json({
+      success: true,
+      message: isRideFullyCompleted
+        ? "Passenger journey completed and overall ride completed."
+        : "Passenger journey completed. Other passengers are still travelling.",
+      data: {
+        booking: completedBooking,
+        rideId,
+        bookingStatus: "completed",
+        paymentStatus: "pending",
+        isRideFullyCompleted,
+      },
+    });
+  } catch (error) {
+    console.error("Complete Passenger Ride Error:", error);
+
+    const errors = {
+      BOOKING_NOT_FOUND: {
+        status: 404,
+        message: "Booking not found, already completed, or not eligible.",
+      },
+      RIDE_NOT_FOUND: {
+        status: 404,
+        message: "Ride not found or you are not authorized.",
+      },
+      BOOKING_ALREADY_COMPLETED: {
+        status: 409,
+        message: "This passenger's journey has already been completed.",
+      },
+      RIDE_COMPLETION_FAILED: {
+        status: 409,
+        message: "Unable to complete the overall ride.",
+      },
+    };
+
+    const knownError = errors[error.message];
+
+    return res.status(knownError?.status || 500).json({
+      success: false,
+      message: knownError?.message || "Internal server error.",
+    });
+  } finally {
+    await session.endSession();
   }
+}
 
 }
 

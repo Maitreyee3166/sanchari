@@ -4,35 +4,18 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 import type {
+  ApiError,
   Coupon,
+  CreatePaymentOrderPayload,
   PaymentState,
   VerifyPaymentPayload,
+  VerifyPaymentResponse,
 } from "../../types/interface/payment/payment.interface";
 import {
   createPaymentOrder,
   getMyCoupons,
   verifyPayment,
 } from "../../api/api-function/payment.function";
-
-interface ApiError {
-  message: string;
-}
-
-interface VerifyPaymentResponse {
-  success: boolean;
-  message: string;
-  paymentStatus: "paid" | "processing" | "failed";
-  bookingStatus: string;
-  bookingId: string;
-  amount: number;
-  paidAt?: string;
-  paymentId?: string;
-}
-
-interface CreatePaymentOrderPayload {
-  bookingId: string;
-  couponId?: string | null;
-}
 
 const initialState: PaymentState = {
   order: null,
@@ -63,15 +46,9 @@ export const createPaymentOrderThunk = createAsyncThunk<
   "payment/createOrder",
   async ({ bookingId, couponId }, { rejectWithValue }) => {
     try {
-      const response = await createPaymentOrder(
-        bookingId,
-        couponId
-      );
+      const response = await createPaymentOrder(bookingId, couponId);
 
-      console.log(
-        "Response in createPaymentOrderThunk:",
-        response
-      );
+      console.log("Response in createPaymentOrderThunk:", response);
 
       return response;
     } catch (error: any) {
@@ -82,7 +59,7 @@ export const createPaymentOrderThunk = createAsyncThunk<
           "Unable to create payment order.",
       });
     }
-  }
+  },
 );
 
 // 2. Verify Razorpay payment
@@ -104,25 +81,18 @@ export const verifyPaymentThunk = createAsyncThunk<
   }
 });
 
-
 export const getMyCouponsThunk = createAsyncThunk<
   Coupon[],
   void,
   { rejectValue: string }
->(
-  "payment/getMyCoupons",
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await getMyCoupons();
-      return response.coupons || [];
-    } catch (error: any) {
-      return rejectWithValue(
-        error.message || "Unable to fetch coupons."
-      );
-    }
+>("payment/getMyCoupons", async (_, { rejectWithValue }) => {
+  try {
+    const response = await getMyCoupons();
+    return response.coupons || [];
+  } catch (error: any) {
+    return rejectWithValue(error.message || "Unable to fetch coupons.");
   }
-);
-
+});
 
 const paymentSlice = createSlice({
   name: "payment",
@@ -180,62 +150,58 @@ const paymentSlice = createSlice({
     },
 
     openCouponDialog: (
-  state,
-  action: PayloadAction<{
-    bookingId: string;
-    amount: number;
-  }>
-) => {
-  state.isCouponDialogOpen = true;
-  state.selectedBooking = action.payload;
-  state.finalAmount = action.payload.amount;
+      state,
+      action: PayloadAction<{
+        bookingId: string;
+        amount: number;
+      }>,
+    ) => {
+      state.isCouponDialogOpen = true;
+      state.selectedBooking = action.payload;
+      state.finalAmount = action.payload.amount;
 
-  state.availableCoupon = null;
-  state.selectedCoupon = null;
-  state.discountAmount = 0;
-  state.isCouponLoading = false;
-},
+      state.availableCoupon = null;
+      state.selectedCoupon = null;
+      state.discountAmount = 0;
+      state.isCouponLoading = false;
+    },
 
-closeCouponDialog: (state) => {
-  state.isCouponDialogOpen = false;
-},
+    closeCouponDialog: (state) => {
+      state.isCouponDialogOpen = false;
+    },
 
-setAvailableCoupon: (
-  state,
-  action: PayloadAction<Coupon | null>,
-) => {
-  state.availableCoupon = action.payload;
-},
+    setAvailableCoupon: (state, action: PayloadAction<Coupon | null>) => {
+      state.availableCoupon = action.payload;
+    },
 
-applyCoupon: (state) => {
-  if (!state.availableCoupon) return;
+    applyCoupon: (state) => {
+      if (!state.availableCoupon) return;
 
-  state.selectedCoupon = state.availableCoupon;
-  state.discountAmount = Math.min(
-    state.availableCoupon.discountAmount,
-    state.finalAmount,
-  );
-},
+      state.selectedCoupon = state.availableCoupon;
+      state.discountAmount = Math.min(
+        state.availableCoupon.discountAmount,
+        state.finalAmount,
+      );
+    },
 
-removeCoupon: (state) => {
-  state.selectedCoupon = null;
-  state.discountAmount = 0;
-},
+    removeCoupon: (state) => {
+      state.selectedCoupon = null;
+      state.discountAmount = 0;
+    },
 
-resetCouponPayment: (state) => {
-  state.isCouponDialogOpen = false;
-  state.availableCoupon = null;
-  state.selectedCoupon = null;
-  state.discountAmount = 0;
-  state.finalAmount = 0;
-  state.isCouponLoading = false;
-},
+    resetCouponPayment: (state) => {
+      state.isCouponDialogOpen = false;
+      state.availableCoupon = null;
+      state.selectedCoupon = null;
+      state.discountAmount = 0;
+      state.finalAmount = 0;
+      state.isCouponLoading = false;
+    },
   },
 
   extraReducers: (builder) => {
     builder
 
-      // Create Razorpay order
       .addCase(createPaymentOrderThunk.pending, (state) => {
         state.isLoading = true;
         state.isError = null;
@@ -258,13 +224,12 @@ resetCouponPayment: (state) => {
         console.log("verifyPaymentThunk fulfilled", action.payload);
 
         state.isVerifying = false;
-        state.isSuccess =
-          action.payload.success && action.payload.paymentStatus === "paid";
+        state.isSuccess = action.payload.success && action.payload.paymentStatus === "paid";
 
-        state.paymentStatus = action.payload.paymentStatus === "paid"
-  ? "paid"
-  : "rejected";
+        state.paymentStatus =
+          action.payload.paymentStatus === "paid" ? "paid" : "rejected";
       })
+      
       .addCase(verifyPaymentThunk.rejected, (state, action) => {
         console.log("verifyPaymentThunk rejected", action.payload);
 
@@ -277,21 +242,21 @@ resetCouponPayment: (state) => {
       })
 
       .addCase(getMyCouponsThunk.pending, (state) => {
-  state.isCouponLoading = true;
-})
-.addCase(getMyCouponsThunk.fulfilled, (state, action) => {
-  state.isCouponLoading = false;
+        state.isCouponLoading = true;
+      })
+      .addCase(getMyCouponsThunk.fulfilled, (state, action) => {
+        state.isCouponLoading = false;
 
-  // Display only one available coupon.
-  state.availableCoupon =
-    action.payload
-      .filter((coupon) => coupon.status === "available")
-      .sort((a, b) => b.discountAmount - a.discountAmount)[0] || null;
-})
-.addCase(getMyCouponsThunk.rejected, (state) => {
-  state.isCouponLoading = false;
-  state.availableCoupon = null;
-});
+        // Display only one available coupon.
+        state.availableCoupon =
+          action.payload
+            .filter((coupon) => coupon.status === "available")
+            .sort((a, b) => b.discountAmount - a.discountAmount)[0] || null;
+      })
+      .addCase(getMyCouponsThunk.rejected, (state) => {
+        state.isCouponLoading = false;
+        state.availableCoupon = null;
+      });
   },
 });
 
