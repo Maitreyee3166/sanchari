@@ -9,106 +9,12 @@ import SearchBox from "../../components/user/ride/SearchBox";
 import SearchResultsMap from "../../components/user/ride/SearchResultsMap";
 
 const Ride = () => {
-
   const { searchPayload, searchCriteria, searchResults } = useAppSelector(
     (state) => state.ride,
   );
 
-  const { driverLocation, myBookings } = useAppSelector(
-    (state) => state.booking,
-  );
-
-  console.log("Booking details:", myBookings);
-  console.log("Driver live location:", driverLocation);
-
-   // Passenger's current GPS location [longitude, latitude]
-    // const [passengerCoordinates, setPassengerCoordinates] = useState<
-    //   [number, number] | null
-    // >(null);
-  
-    // Driver coordinates for active booking map
-    // const [driverCoordinates, setDriverCoordinates] = useState<
-    //   [number, number] | null
-    // >(null);
-const nearbyDrivers = searchResults?.nearbyDrivers ?? [];
-const matchingRides = searchResults?.matchingRides ?? [];
-    
-  // const handleSearch = async () => {
-  //   try {
-  //     if (!searchPayload.pickupAddress?.trim()) {
-  //       toast.error("Please enter pickup location.");
-  //       return;
-  //     }
-
-  //     if (!searchPayload.dropAddress?.trim()) {
-  //       toast.error("Please enter destination.");
-  //       return;
-  //     }
-
-  //     if (!searchPayload.departureTime) {
-  //       toast.error("Please select departure date and time.");
-  //       return;
-  //     }
-
-  //     toast.info("Finding your locations...");
-
-  //     // Get pickup coordinates
-  //     const pickup = await geocodeLocation(searchPayload.pickupAddress);
-
-  //     // Respect Nominatim's public service rate limit
-  //     await new Promise((resolve) => setTimeout(resolve, 1100));
-
-  //     // Get destination coordinates
-  //     const drop = await geocodeLocation(searchPayload.dropAddress);
-
-  //     // Save coordinates in Redux
-  //     dispatch(
-  //       setSearchPayload({
-  //         pickupCoordinates: pickup.coordinates,
-  //         dropCoordinates: drop.coordinates,
-  //       }),
-  //     );
-
-  //     // Prepare backend payload
-  //     const payload: RideSearchPayload = {
-  //       pickupAddress: pickup.address || searchPayload.pickupAddress,
-  //       dropAddress: drop.address || searchPayload.dropAddress,
-
-  //       pickupCoordinates: pickup.coordinates,
-  //       dropCoordinates: drop.coordinates,
-
-  //       departureTime: new Date(searchPayload.departureTime).toISOString(),
-  //       startTime: searchPayload.startTime,
-  //       endTime: searchPayload.endTime,
-
-  //       vehicleType: searchPayload.vehicleType,
-  //       seatsRequired: searchPayload.seatsRequired,
-  //     };
-
-  //     // Search rides
-  //     const response = await dispatch(userRideSearchThunk(payload)).unwrap();
-
-  //     if (response.success) {
-  //       toast.success(response.message);
-  //     } else {
-  //       toast.error(response.message);
-  //     }
-  //   } catch (error: any) {
-  //     toast.error(error?.message || "Failed to search rides.");
-  //   }
-  // };
-
-  // const handlePickupBlur = async () => {
-  //   const result = await geocodeLocation(searchPayload.pickupAddress);
-
-  //   dispatch(
-  //     setSearchPayload({
-  //       pickupAddress: result.address,
-  //       pickupCoordinates: result.coordinates,
-  //     }),
-  //   );
-  // };
-
+  const nearbyDrivers = searchResults?.nearbyDrivers ?? [];
+  const matchingRides = searchResults?.matchingRides ?? [];
 
 
   return (
@@ -125,7 +31,7 @@ const matchingRides = searchResults?.matchingRides ?? [];
         {/* Text readability gradient */}
         <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/35 to-transparent" />
 
-        <div className="relative z-10 mx-auto max-w-6xl px-2 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+        <div className="relative z-10 mx-auto max-w-7xl px-2 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
           {/* Header */}
           <RideHeader />
 
@@ -162,45 +68,17 @@ const matchingRides = searchResults?.matchingRides ?? [];
                   </span>
                 </div>
 
-                {/* <div className="h-[420px] w-full">
-                  <RideMap />
-                </div> */}
-
                 {searchCriteria && (
-            // <SearchResultsMap
-            //   pickupCoordinates={
-            //     searchCriteria.pickupCoordinates ??
-            //     searchPayload.pickupCoordinates
-            //   }
-            //   dropCoordinates={
-            //     searchCriteria.dropCoordinates ??
-            //     searchPayload.dropCoordinates
-            //   }
-            //   pickupAddress={searchPayload.pickupAddress}
-            //   dropAddress={searchPayload.dropAddress}
-            //   passengerCoordinates={passengerCoordinates}
-            //   matchingRides={searchResults.matchingRides}
-            //   nearbyDrivers={searchResults.nearbyDrivers}
-            // />
-//             <SearchResultsMap
-//   pickupCoordinates={searchPayload.pickupCoordinates}
-//   dropCoordinates={searchPayload.dropCoordinates}
-//   pickupAddress={searchPayload.pickupAddress}
-//   dropAddress={searchPayload.dropAddress}
-//   nearbyDrivers={nearbyDrivers}
-//   matchingRides={matchingRides}
-//   // passengerLocation={passengerLocation}
-// />
-<SearchResultsMap
-  pickupCoordinates={searchPayload.pickupCoordinates}
-  dropCoordinates={searchPayload.dropCoordinates}
-  pickupAddress={searchPayload.pickupAddress}
-  dropAddress={searchPayload.dropAddress}
-  passengerLocation={searchPayload.passengerCoordinates}
-  nearbyDrivers={nearbyDrivers}
-  matchingRides={matchingRides}
-/>
-          )}
+                  <SearchResultsMap
+                    pickupCoordinates={searchPayload.pickupCoordinates}
+                    dropCoordinates={searchPayload.dropCoordinates}
+                    pickupAddress={searchPayload.pickupAddress}
+                    dropAddress={searchPayload.dropAddress}
+                    passengerLocation={searchPayload.passengerCoordinates}
+                    nearbyDrivers={nearbyDrivers}
+                    matchingRides={matchingRides}
+                  />
+                )}
 
                 <div className="space-y-3 border-t border-slate-100 p-4">
                   <div className="flex items-center gap-3">

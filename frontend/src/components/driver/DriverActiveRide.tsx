@@ -67,7 +67,7 @@ const DriverActiveRide = () => {
     if (!bookingId) return;
 
     const handleDriverLocation = (data: any) => {
-      if (String(data.bookingId) !== String(bookingId)) {
+      if (String(data.rideId) !== String(bookingId)) {
         return;
       }
 

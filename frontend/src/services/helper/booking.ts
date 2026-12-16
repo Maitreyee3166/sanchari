@@ -24,7 +24,8 @@ export const getBookingCoordinates = (location: any) => {
 
 export const isRideCompleted = (booking: any) => {
   return (
-    booking?.bookingStatus === "completed" ||
-    booking?.rideId?.status === "completed"
+    booking?.bookingStatus === "completed" 
+    // ||
+    // booking?.rideId?.status === "completed"
   );
 };

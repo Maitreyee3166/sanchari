@@ -505,6 +505,7 @@ class DriverRidesController {
     try {
       const driverId = req.user.id;
       const { bookingId } = req.params;
+      console.log(bookingId);
 
       if (!bookingId) {
         return res.status(400).json({
@@ -590,6 +591,9 @@ class DriverRidesController {
         };
       });
 
+      console.log(ride);
+
+
       return res.status(200).json({
         success: true,
         message: "Active ride fetched successfully.",
@@ -629,90 +633,55 @@ class DriverRidesController {
       const bookingObjectId = new mongoose.Types.ObjectId(bookingId);
       const driverObjectId = new mongoose.Types.ObjectId(driverId);
 
+      let completedBooking;
       let completedRide;
-      let passengerBookings = [];
+      let remainingPassengers = [];
+      let rideFullyCompleted = false;
 
       const completedAt = new Date();
 
       await session.withTransaction(async () => {
-        // 1. FIND BOOKING AND VERIFY DRIVER
+        // 1. FIND SELECTED BOOKING AND VERIFY DRIVER
 
-        const bookingData = await Booking.aggregate([
-          {
-            $match: {
-              _id: bookingObjectId,
-              bookingStatus: "confirmed",
-            },
-          },
-          {
-            $lookup: {
-              from: Ride.collection.name,
-              localField: "rideId",
-              foreignField: "_id",
-              as: "ride",
-            },
-          },
-          {
-            $unwind: "$ride",
-          },
-          {
-            $match: {
-              "ride.driverId": driverObjectId,
-            },
-          },
-          {
-            $project: {
-              rideId: "$ride._id",
-              rideStatus: "$ride.status",
-            },
-          },
-          { $limit: 1 },
-        ]).session(session);
+        const booking = await Booking.findOne({
+          _id: bookingObjectId,
+          bookingStatus: "confirmed",
+        }).session(session);
 
-        if (!bookingData.length) {
+        if (!booking) {
           throw new Error("BOOKING_NOT_FOUND");
         }
 
-        const { rideId, rideStatus } = bookingData[0];
+        const ride = await Ride.findOne({
+          _id: booking.rideId,
+          driverId: driverObjectId,
+        }).session(session);
 
-        // 2. CHECK RIDE STATUS
+        if (!ride) {
+          throw new Error("BOOKING_NOT_FOUND");
+        }
 
-        if (rideStatus === "completed") {
+        if (ride.status === "completed") {
           throw new Error("RIDE_ALREADY_COMPLETED");
         }
 
-        if (!["scheduled", "ongoing"].includes(rideStatus)) {
+        if (!["scheduled", "ongoing"].includes(ride.status)) {
           throw new Error("RIDE_CANNOT_BE_COMPLETED");
         }
 
-        // 3. COMPLETE RIDE
+        // 2. PREVENT COMPLETING THE SAME PASSENGER TWICE
 
-        const rideUpdate = await Ride.updateOne(
-          {
-            _id: rideId,
-            driverId: driverObjectId,
-            status: { $in: ["scheduled", "ongoing"] },
-          },
-          {
-            $set: {
-              status: "completed",
-              completedAt,
-            },
-          },
-          { session },
-        );
-
-        if (rideUpdate.modifiedCount !== 1) {
-          throw new Error("RIDE_UPDATE_FAILED");
+        if (booking.tripCompletedAt) {
+          throw new Error("PASSENGER_TRIP_ALREADY_COMPLETED");
         }
 
-        // 4. UPDATE ALL CONFIRMED BOOKINGS
-        // Do not mark bookings completed until payment succeeds.
+        // 3. COMPLETE ONLY THE SELECTED PASSENGER'S TRIP
 
-        await Booking.updateMany(
+        const bookingUpdate = await Booking.updateOne(
           {
-            rideId,
+            _id: bookingObjectId,
             bookingStatus: "confirmed",
+            tripCompletedAt: null,
           },
           {
             $set: {
@@ -720,56 +689,136 @@ class DriverRidesController {
               paymentStatus: "pending",
             },
           },
-          { session },
+          { session }
         );
 
-        // 5. FETCH ALL PASSENGER BOOKINGS
+        if (bookingUpdate.modifiedCount !== 1) {
+          throw new Error("BOOKING_UPDATE_FAILED");
+        }
 
-        passengerBookings = await Booking.find({
-          rideId,
+        // 4. FIND OTHER PASSENGERS WHO ARE STILL TRAVELLING
+
+        remainingPassengers = await Booking.find({
+          rideId: booking.rideId,
+          _id: { $ne: bookingObjectId },
           bookingStatus: "confirmed",
+          tripCompletedAt: null,
         })
-          .select("_id passengerId rideId fare seatsBooked paymentStatus")
+          .select("_id passengerId rideId fare seatsBooked")
           .session(session)
           .lean();
 
-        // 6. FETCH COMPLETED RIDE
+        // 5. COMPLETE THE OVERALL RIDE ONLY WHEN
+        // NO OTHER PASSENGER JOURNEYS ARE ACTIVE
 
-        completedRide = await Ride.findById(rideId).session(session).lean();
+        if (remainingPassengers.length === 0) {
+          const rideUpdate = await Ride.updateOne(
+            {
+              _id: booking.rideId,
+              driverId: driverObjectId,
+              status: { $in: ["scheduled", "ongoing"] },
+            },
+            {
+              $set: {
+                status: "completed",
+                completedAt,
+              },
+            },
+            { session }
+          );
+
+          if (rideUpdate.modifiedCount !== 1) {
+            throw new Error("RIDE_UPDATE_FAILED");
+          }
+
+          rideFullyCompleted = true;
+        } else {
+          // Other passengers are still travelling.
+          // Keep the shared ride active.
+
+          await Ride.updateOne(
+            {
+              _id: booking.rideId,
+              driverId: driverObjectId,
+              status: "scheduled",
+            },
+            {
+              $set: {
+                status: "ongoing",
+              },
+            },
+            { session }
+          );
+        }
+
+        // 6. FETCH UPDATED BOOKING AND RIDE
+
+        completedBooking = await Booking.findById(bookingObjectId)
+          .session(session)
+          .lean();
+
+        completedRide = await Ride.findById(booking.rideId)
+          .session(session)
+          .lean();
       });
 
-      // TRANSACTION HAS COMMITTED.
-      // SEND SOCKET NOTIFICATIONS AFTER COMMIT.
+      // 7. SEND SOCKET NOTIFICATION AFTER TRANSACTION COMMIT
 
       const io = req.app.get("io");
 
-      if (io) {
-        passengerBookings.forEach((booking) => {
-          io.to(`user:${booking.passengerId.toString()}`).emit(
-            "rideCompleted",
-            {
-              bookingId: booking._id,
-              rideId: booking.rideId,
-              fare: booking.fare,
-              seatsBooked: booking.seatsBooked,
-              paymentStatus: "pending",
-              message: "Your ride is completed. Please complete your payment.",
-            },
-          );
-        });
+      if (io && completedBooking) {
+        io.to(`user:${completedBooking.passengerId.toString()}`).emit(
+          "rideCompleted",
+          {
+            bookingId: completedBooking._id,
+            rideId: completedBooking.rideId,
+            fare: completedBooking.fare,
+            seatsBooked: completedBooking.seatsBooked,
+            paymentStatus: "pending",
+            tripCompletedAt: completedBooking.tripCompletedAt,
+            rideFullyCompleted,
+            message:
+              "Your journey is completed. Please complete your payment.",
+          }
+        );
+
+        // Notify the other passengers only if the overall ride ended.
+        if (rideFullyCompleted) {
+          remainingPassengers = await Booking.find({
+            rideId: completedBooking.rideId,
+            bookingStatus: "confirmed",
+            tripCompletedAt: { $ne: null },
+            _id: { $ne: completedBooking._id },
+          })
+            .select("_id passengerId rideId")
+            .lean();
+
+          remainingPassengers.forEach((passenger) => {
+            io.to(`user:${passenger.passengerId.toString()}`).emit(
+              "sharedRideFullyCompleted",
+              {
+                rideId: completedBooking.rideId,
+                message: "The driver has completed the shared ride.",
+              }
+            );
+          });
+        }
       }
 
       return res.status(200).json({
         success: true,
-        message: "Ride completed. Passenger payments are now pending.",
+        message: rideFullyCompleted
+          ? "Passenger journey completed and overall ride completed."
+          : "Passenger journey completed. Other passengers can continue travelling.",
         data: {
+          booking: completedBooking,
           ride: completedRide,
-          passengers: passengerBookings,
-          totalPassengers: passengerBookings.length,
+          rideFullyCompleted,
+          remainingPassengers: remainingPassengers.length,
         },
       });
     } catch (error) {
-      console.error("Complete Ride Error:", error);
+      console.error("Complete Passenger Ride Error:", error);
 
       const errors = {
         BOOKING_NOT_FOUND: {
@@ -784,9 +833,17 @@ class DriverRidesController {
           status: 400,
           message: "This ride cannot be completed.",
         },
+        PASSENGER_TRIP_ALREADY_COMPLETED: {
+          status: 400,
+          message: "This passenger's journey is already completed.",
+        },
+        BOOKING_UPDATE_FAILED: {
+          status: 400,
+          message: "Unable to complete passenger journey.",
+        },
         RIDE_UPDATE_FAILED: {
           status: 400,
-          message: "Unable to complete ride.",
+          message: "Unable to update overall ride status.",
         },
       };
 
@@ -800,6 +857,7 @@ class DriverRidesController {
       await session.endSession();
     }
   }
+
 
   async getDriverAllRides(req, res) {
     try {
@@ -1066,12 +1124,12 @@ class DriverRidesController {
           total: [
             ...(status !== "all"
               ? [
-                  {
-                    $match: {
-                      rideCategory: status,
-                    },
+                {
+                  $match: {
+                    rideCategory: status,
                   },
-                ]
+                },
+              ]
               : []),
 
             {
@@ -1083,12 +1141,12 @@ class DriverRidesController {
           rides: [
             ...(status !== "all"
               ? [
-                  {
-                    $match: {
-                      rideCategory: status,
-                    },
+                {
+                  $match: {
+                    rideCategory: status,
                   },
-                ]
+                },
+              ]
               : []),
 
             {
@@ -1173,1059 +1231,471 @@ class DriverRidesController {
     }
   }
 
-  //   async getDriverMyRides(req, res) {
-  //   try {
-  //     // 1. Validate driver ID
-  //     const driverId = req.user.id;
-
-  //     if (!mongoose.Types.ObjectId.isValid(driverId)) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: "Invalid driver ID.",
-  //       });
-  //     }
-
-  //     const driverObjectId = new mongoose.Types.ObjectId(driverId);
-
-  //     // 2. Query parameters
-  //     const { status = "all", search = "", page = 1, limit = 10 } = req.query;
-
-  //     const allowedStatuses = [
-  //       "all",
-  //       "upcoming",
-  //       "ongoing",
-  //       "completed",
-  //       "cancelled",
-  //     ];
-
-  //     if (!allowedStatuses.includes(status)) {
-  //       return res.status(400).json({
-  //         success: false,
-  //         message: "Invalid ride status.",
-  //       });
-  //     }
-
-  //     // 3. Pagination
-  //     const pageNumber = Math.max(1, Number(page) || 1);
-
-  //     const limitNumber = Math.min(50, Math.max(1, Number(limit) || 10));
-
-  //     const skip = (pageNumber - 1) * limitNumber;
-
-  //     // 4. Aggregation pipeline
-  //     const pipeline = [
-  //       // ----------------------------------
-  //       // LOOKUP RIDE REQUEST
-  //       // ----------------------------------
-  //       {
-  //         $lookup: {
-  //           from: "riderequests",
-  //           localField: "rideRequestId",
-  //           foreignField: "_id",
-  //           as: "rideRequestId",
-  //         },
-  //       },
-  //       {
-  //         $unwind: "$rideRequestId",
-  //       },
-
-  //       // ----------------------------------
-  //       // FILTER LOGGED-IN DRIVER
-  //       // ----------------------------------
-  //       {
-  //         $match: {
-  //           "rideRequestId.driverId": driverObjectId,
-  //         },
-  //       },
-
-  //       // ----------------------------------
-  //       // LOOKUP RIDE DETAILS
-  //       // ----------------------------------
-  //       {
-  //         $lookup: {
-  //           from: "rides",
-  //           localField: "rideId",
-  //           foreignField: "_id",
-  //           as: "rideId",
-  //         },
-  //       },
-  //       {
-  //         $unwind: {
-  //           path: "$rideId",
-  //           preserveNullAndEmptyArrays: true,
-  //         },
-  //       },
-
-  //       // ----------------------------------
-  //       // LOOKUP PASSENGER DETAILS
-  //       // ----------------------------------
-  //       {
-  //         $lookup: {
-  //           from: "users",
-  //           localField: "passengerId",
-  //           foreignField: "_id",
-  //           pipeline: [
-  //             {
-  //               $project: {
-  //                 name: 1,
-  //                 email: 1,
-  //                 phone: 1,
-  //                 image: 1,
-  //               },
-  //             },
-  //           ],
-  //           as: "passenger",
-  //         },
-  //       },
-  //       {
-  //         $unwind: {
-  //           path: "$passenger",
-  //           preserveNullAndEmptyArrays: true,
-  //         },
-  //       },
-
-  //       // ----------------------------------
-  //       // LOOKUP PAYMENT DETAILS
-  //       // ----------------------------------
-  //       {
-  //         $lookup: {
-  //           from: "payments",
-  //           localField: "_id",
-  //           foreignField: "bookingId",
-  //           as: "payment",
-  //         },
-  //       },
-  //       {
-  //         $unwind: {
-  //           path: "$payment",
-  //           preserveNullAndEmptyArrays: true,
-  //         },
-  //       },
-
-  //       // ----------------------------------
-  //       // CALCULATE RIDE CATEGORY
-  //       // ----------------------------------
-  //       {
-  //         $addFields: {
-  //           rideCategory: {
-  //             $switch: {
-  //               branches: [
-  //                 // Cancelled
-  //                 {
-  //                   case: {
-  //                     $eq: ["$bookingStatus", "cancelled"],
-  //                   },
-  //                   then: "cancelled",
-  //                 },
-
-  //                 // Completed
-  //                 {
-  //                   case: {
-  //                     $or: [
-  //                       {
-  //                         $eq: ["$bookingStatus", "completed"],
-  //                       },
-  //                       {
-  //                         $eq: ["$rideId.status", "completed"],
-  //                       },
-  //                     ],
-  //                   },
-  //                   then: "completed",
-  //                 },
-
-  //                 // Ongoing
-  //                 {
-  //                   case: {
-  //                     $or: [
-  //                       {
-  //                         $eq: ["$bookingStatus", "ongoing"],
-  //                       },
-  //                       {
-  //                         $in: ["$rideId.status", ["in-progress", "ongoing"]],
-  //                       },
-  //                     ],
-  //                   },
-  //                   then: "ongoing",
-  //                 },
-
-  //                 // Upcoming
-  //                 {
-  //                   case: {
-  //                     $eq: ["$bookingStatus", "confirmed"],
-  //                   },
-  //                   then: "upcoming",
-  //                 },
-  //               ],
-  //               default: "unknown",
-  //             },
-  //           },
-  //         },
-  //       },
-  //     ];
-
-  //     // ----------------------------------
-  //     // SEARCH FILTER
-  //     // ----------------------------------
-  //     if (search.trim()) {
-  //       const escapedSearch = search
-  //         .trim()
-  //         .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-  //       const regex = new RegExp(escapedSearch, "i");
-
-  //       pipeline.push({
-  //         $match: {
-  //           $or: [
-  //             {
-  //               "passenger.name": regex,
-  //             },
-  //             {
-  //               "rideId.pickupLocation.address": regex,
-  //             },
-  //             {
-  //               "rideId.dropLocation.address": regex,
-  //             },
-  //             {
-  //               $expr: {
-  //                 $regexMatch: {
-  //                   input: { $toString: "$_id" },
-  //                   regex: escapedSearch,
-  //                   options: "i",
-  //                 },
-  //               },
-  //             },
-  //             {
-  //               $expr: {
-  //                 $regexMatch: {
-  //                   input: { $toString: "$rideId._id" },
-  //                   regex: escapedSearch,
-  //                   options: "i",
-  //                 },
-  //               },
-  //             },
-  //           ],
-  //         },
-  //       });
-  //     }
-
-  //     // ----------------------------------
-  //     // FACET: COUNTS + FILTER + PAGINATION
-  //     // ----------------------------------
-  //     pipeline.push({
-  //       $facet: {
-  //         // Count all categories
-  //         counts: [
-  //           {
-  //             $group: {
-  //               _id: "$rideCategory",
-  //               count: {
-  //                 $sum: 1,
-  //               },
-  //             },
-  //           },
-  //         ],
-
-  //         // Total records for selected tab
-  //         total: [
-  //           ...(status !== "all"
-  //             ? [
-  //                 {
-  //                   $match: {
-  //                     rideCategory: status,
-  //                   },
-  //                 },
-  //               ]
-  //             : []),
-
-  //           {
-  //             $count: "total",
-  //           },
-  //         ],
-
-  //         // Return selected category rides
-  //         rides: [
-  //           ...(status !== "all"
-  //             ? [
-  //                 {
-  //                   $match: {
-  //                     rideCategory: status,
-  //                   },
-  //                 },
-  //               ]
-  //             : []),
-
-  //           {
-  //             $sort: {
-  //               "rideId.departureTime": -1,
-  //               createdAt: -1,
-  //             },
-  //           },
-
-  //           {
-  //             $skip: skip,
-  //           },
-
-  //           {
-  //             $limit: limitNumber,
-  //           },
-  //         ],
-  //       },
-  //     });
-
-  //     // ----------------------------------
-  //     // EXECUTE AGGREGATION
-  //     // ----------------------------------
-  //     const result = await Booking.aggregate(pipeline);
-
-  //     const response = result[0] || {
-  //       counts: [],
-  //       total: [],
-  //       rides: [],
-  //     };
-
-  //     // ----------------------------------
-  //     // FORMAT CATEGORY COUNTS
-  //     // ----------------------------------
-  //     const counts = {
-  //       all: 0,
-  //       upcoming: 0,
-  //       ongoing: 0,
-  //       completed: 0,
-  //       cancelled: 0,
-  //     };
-
-  //     response.counts.forEach((item) => {
-  //       if (Object.prototype.hasOwnProperty.call(counts, item._id)) {
-  //         counts[item._id] = item.count;
-  //       }
-  //     });
-
-  //     counts.all = response.counts.reduce((sum, item) => sum + item.count, 0);
-
-  //     // ----------------------------------
-  //     // PAGINATION DETAILS
-  //     // ----------------------------------
-  //     const totalRides = response.total[0]?.total || 0;
-
-  //     // ----------------------------------
-  //     // SUCCESS RESPONSE
-  //     // ----------------------------------
-  //     return res.status(200).json({
-  //       success: true,
-  //       message: "Driver rides fetched successfully.",
-
-  //       counts,
-
-  //       pagination: {
-  //         currentPage: pageNumber,
-  //         limit: limitNumber,
-  //         totalRides,
-  //         totalPages: Math.ceil(totalRides / limitNumber),
-  //       },
-
-  //       data: response.rides,
-  //     });
-  //   } catch (error) {
-  //     console.error("Get driver rides error:", error);
-
-  //     return res.status(500).json({
-  //       success: false,
-  //       message: "Failed to fetch driver rides.",
-  //       error: error.message,
-  //     });
-  //   }
-  // }
-
-  //   async getCurrentRide(req, res) {
-  //     try {
-  //       if (!mongoose.Types.ObjectId.isValid(req.user.id)) {
-  //         return res.status(400).json({
-  //           success: false,
-  //           message: "Invalid passenger ID.",
-  //         });
-  //       }
-
-  //       const passengerId = new mongoose.Types.ObjectId(
-  //         req.user.id
-  //       );
-
-  //       const currentRide = await Booking.aggregate([
-  //         {
-  //           $match: {
-  //             passengerId,
-  //             bookingStatus: "confirmed",
-  //           },
-  //         },
-
-  //         {
-  //           $lookup: {
-  //             from: "rides",
-  //             localField: "rideId",
-  //             foreignField: "_id",
-  //             as: "rideId",
-  //           },
-  //         },
-  //         {
-  //           $unwind: {
-  //             path: "$rideId",
-  //             preserveNullAndEmptyArrays: true,
-  //           },
-  //         },
-
-  //         {
-  //           $lookup: {
-  //             from: "riderequests",
-  //             localField: "rideRequestId",
-  //             foreignField: "_id",
-  //             as: "rideRequestId",
-  //           },
-  //         },
-  //         {
-  //           $unwind: {
-  //             path: "$rideRequestId",
-  //             preserveNullAndEmptyArrays: true,
-  //           },
-  //         },
-
-  //         {
-  //           $lookup: {
-  //             from: "users",
-  //             let: {
-  //               driverId: "$rideRequestId.driverId",
-  //             },
-  //             pipeline: [
-  //               {
-  //                 $match: {
-  //                   $expr: {
-  //                     $eq: ["$_id", "$$driverId"],
-  //                   },
-  //                 },
-  //               },
-  //               {
-  //                 $project: {
-  //                   name: 1,
-  //                   email: 1,
-  //                   phone: 1,
-  //                   image: 1,
-  //                   isVerified: 1,
-  //                   vehicleDetails: 1,
-  //                 },
-  //               },
-  //             ],
-  //             as: "driver",
-  //           },
-  //         },
-  //         {
-  //           $unwind: {
-  //             path: "$driver",
-  //             preserveNullAndEmptyArrays: true,
-  //           },
-  //         },
-
-  //         {
-  //           $lookup: {
-  //             from: "payments",
-  //             localField: "_id",
-  //             foreignField: "bookingId",
-  //             as: "payment",
-  //           },
-  //         },
-  //         {
-  //           $unwind: {
-  //             path: "$payment",
-  //             preserveNullAndEmptyArrays: true,
-  //           },
-  //         },
-
-  //         {
-  //           $sort: {
-  //             createdAt: -1,
-  //           },
-  //         },
-
-  //         {
-  //           $limit: 1,
-  //         },
-  //       ]);
-
-  //       return res.status(200).json({
-  //         success: true,
-  //         message: currentRide.length
-  //           ? "Current ride fetched successfully."
-  //           : "No current ride found.",
-  //         data: currentRide[0] || null,
-  //       });
-
-  //     } catch (error) {
-  //       console.error("Get current ride error:", error);
-
-  //       return res.status(500).json({
-  //         success: false,
-  //         message: "Failed to fetch current ride.",
-  //       });
-  //     }
-  //   }
-
-  //     async getMyBookings(req, res) {
-  //       try {
-  //         const passengerId = new mongoose.Types.ObjectId(req.user.id);
-
-  //         const bookings = await Booking.aggregate([
-  //           {
-  //             $match: { passengerId },
-  //           },
-
-  //           // Get ride details
-  //           {
-  //             $lookup: {
-  //               from: "rides",
-  //               localField: "rideId",
-  //               foreignField: "_id",
-  //               as: "rideId",
-  //             },
-  //           },
-  //           {
-  //             $unwind: {
-  //               path: "$rideId",
-  //               preserveNullAndEmptyArrays: true,
-  //             },
-  //           },
-
-  //           // Get ride request details
-  //           {
-  //             $lookup: {
-  //               from: "riderequests",
-  //               localField: "rideRequestId",
-  //               foreignField: "_id",
-  //               as: "rideRequestId",
-  //             },
-  //           },
-  //           {
-  //             $unwind: {
-  //               path: "$rideRequestId",
-  //               preserveNullAndEmptyArrays: true,
-  //             },
-  //           },
-
-  //           // Get driver details separately
-  //           {
-  //             $lookup: {
-  //               from: "users",
-  //               let: { driverId: "$rideRequestId.driverId" },
-  //               pipeline: [
-  //                 {
-  //                   $match: {
-  //                     $expr: {
-  //                       $eq: ["$_id", "$$driverId"],
-  //                     },
-  //                   },
-  //                 },
-  //                 {
-  //                   $project: {
-  //                     name: 1,
-  //                     email: 1,
-  //                     phone: 1,
-  //                     image: 1,
-  //                     isVerified: 1,
-  //                     vehicleDetails: 1,
-  //                   },
-  //                 },
-  //               ],
-  //               as: "driver",
-  //             },
-  //           },
-  //           {
-  //             $unwind: {
-  //               path: "$driver",
-  //               preserveNullAndEmptyArrays: true,
-  //             },
-  //           },
-
-  //           {
-  //             $sort: { createdAt: -1 },
-  //           },
-  //         ]);
-
-  //         return res.status(200).json({
-  //           success: true,
-  //           message: "Your bookings fetched successfully.",
-  //           totalBookings: bookings.length,
-  //           data: bookings,
-  //         });
-  //       } catch (error) {
-  //         console.error("Get my bookings error:", error);
-
-  //         return res.status(500).json({
-  //           success: false,
-  //           message: "Failed to fetch your bookings.",
-  //         });
-  //       }
-  //     }
-
   async getDriverMyRides(req, res) {
-  try {
-    // 1. Validate driver ID
-    const driverId = req.user.id;
+    try {
+      // 1. Validate driver ID
+      const driverId = req.user.id;
 
-    if (!mongoose.Types.ObjectId.isValid(driverId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid driver ID.",
-      });
-    }
+      if (!mongoose.Types.ObjectId.isValid(driverId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid driver ID.",
+        });
+      }
 
-    const driverObjectId = new mongoose.Types.ObjectId(driverId);
+      const driverObjectId = new mongoose.Types.ObjectId(driverId);
 
-    // 2. Query parameters
-    const {
-      status = "all",
-      search = "",
-      page = 1,
-      limit = 10,
-    } = req.query;
+      // 2. Query parameters
+      const {
+        status = "all",
+        search = "",
+        page = 1,
+        limit = 10,
+      } = req.query;
 
-    const allowedStatuses = [
-      "all",
-      "pending",
-      "accepted",
-      "upcoming",
-      "ongoing",
-      "rejected",
-      "cancelled",
-      "completed",
-    ];
+      const allowedStatuses = [
+        "all",
+        "pending",
+        "accepted",
+        "upcoming",
+        "ongoing",
+        "rejected",
+        "cancelled",
+        "completed",
+      ];
 
-    if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid ride status.",
-      });
-    }
+      if (!allowedStatuses.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid ride status.",
+        });
+      }
 
-    // Treat upcoming as accepted
-    const selectedStatus =
-      status === "upcoming" ? "accepted" : status;
+      // Treat upcoming as accepted
+      const selectedStatus =
+        status === "upcoming" ? "accepted" : status;
 
-    // 3. Pagination
-    const pageNumber = Math.max(1, Number(page) || 1);
-    const limitNumber = Math.min(50, Math.max(1, Number(limit) || 10));
-    const skip = (pageNumber - 1) * limitNumber;
+      // 3. Pagination
+      const pageNumber = Math.max(1, Number(page) || 1);
+      const limitNumber = Math.min(50, Math.max(1, Number(limit) || 10));
+      const skip = (pageNumber - 1) * limitNumber;
 
-    // 4. Escape search text
-    const escapedSearch = search
-      .trim()
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // 4. Escape search text
+      const escapedSearch = search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-    const searchRegex = new RegExp(escapedSearch, "i");
+      const searchRegex = new RegExp(escapedSearch, "i");
 
-    // 5. Main aggregation pipeline
-    const pipeline = [
-      // Start from all ride requests of this driver
-      {
-        $match: {
-          driverId: driverObjectId,
-        },
-      },
-
-      // Lookup booking
-      {
-        $lookup: {
-          from: "bookings",
-          let: {
-            requestId: "$_id",
+      // 5. Main aggregation pipeline
+      const pipeline = [
+        // Start from all ride requests of this driver
+        {
+          $match: {
+            driverId: driverObjectId,
           },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $eq: ["$rideRequestId", "$$requestId"],
+        },
+
+        // Lookup booking
+        {
+          $lookup: {
+            from: "bookings",
+            let: {
+              requestId: "$_id",
+            },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $eq: ["$rideRequestId", "$$requestId"],
+                  },
                 },
               },
-            },
-            {
-              $sort: {
-                createdAt: -1,
+              {
+                $sort: {
+                  createdAt: -1,
+                },
+              },
+              {
+                $limit: 1,
+              },
+            ],
+            as: "booking",
+          },
+        },
+
+        {
+          $unwind: {
+            path: "$booking",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Lookup ride details
+        {
+          $lookup: {
+            from: "rides",
+            localField: "rideId",
+            foreignField: "_id",
+            as: "ride",
+          },
+        },
+
+        {
+          $unwind: {
+            path: "$ride",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Lookup passenger
+        {
+          $lookup: {
+            from: "users",
+            localField: "passengerId",
+            foreignField: "_id",
+            pipeline: [
+              {
+                $project: {
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  image: 1,
+                },
+              },
+            ],
+            as: "passenger",
+          },
+        },
+
+        {
+          $unwind: {
+            path: "$passenger",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Lookup latest payment
+        {
+          $lookup: {
+            from: "payments",
+            localField: "booking._id",
+            foreignField: "bookingId",
+            pipeline: [
+              {
+                $sort: {
+                  createdAt: -1,
+                },
+              },
+              {
+                $limit: 1,
+              },
+            ],
+            as: "payment",
+          },
+        },
+
+        {
+          $unwind: {
+            path: "$payment",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // Calculate ride category
+        {
+          $addFields: {
+            rideCategory: {
+              $switch: {
+                branches: [
+                  // Pending request
+                  {
+                    case: {
+                      $eq: ["$status", "pending"],
+                    },
+                    then: "pending",
+                  },
+
+                  // Rejected request
+                  {
+                    case: {
+                      $eq: ["$status", "rejected"],
+                    },
+                    then: "rejected",
+                  },
+
+                  // Cancelled request or booking
+                  {
+                    case: {
+                      $or: [
+                        { $eq: ["$status", "cancelled"] },
+                        {
+                          $eq: [
+                            "$booking.bookingStatus",
+                            "cancelled",
+                          ],
+                        },
+                      ],
+                    },
+                    then: "cancelled",
+                  },
+
+                  // Completed booking or ride
+                  {
+                    case: {
+                      $or: [
+                        {
+                          $eq: [
+                            "$booking.bookingStatus",
+                            "completed",
+                          ],
+                        },
+                        {
+                          $eq: ["$ride.status", "completed"],
+                        },
+                      ],
+                    },
+                    then: "completed",
+                  },
+
+                  // Ongoing ride
+                  {
+                    case: {
+                      $or: [
+                        {
+                          $eq: [
+                            "$booking.bookingStatus",
+                            "ongoing",
+                          ],
+                        },
+                        {
+                          $in: [
+                            "$ride.status",
+                            ["in-progress", "ongoing"],
+                          ],
+                        },
+                      ],
+                    },
+                    then: "ongoing",
+                  },
+
+                  // Accepted request
+                  {
+                    case: {
+                      $or: [
+                        { $eq: ["$status", "accepted"] },
+                        {
+                          $eq: [
+                            "$booking.bookingStatus",
+                            "confirmed",
+                          ],
+                        },
+                      ],
+                    },
+                    then: "accepted",
+                  },
+                ],
+                default: "unknown",
               },
             },
-            {
-              $limit: 1,
-            },
-          ],
-          as: "booking",
+          },
         },
-      },
 
-      {
-        $unwind: {
-          path: "$booking",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
+        // Prepare response fields
+        {
+          $addFields: {
+            bookingStatus: "$booking.bookingStatus",
 
-      // Lookup ride details
-      {
-        $lookup: {
-          from: "rides",
-          localField: "rideId",
-          foreignField: "_id",
-          as: "ride",
-        },
-      },
-
-      {
-        $unwind: {
-          path: "$ride",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      // Lookup passenger
-      {
-        $lookup: {
-          from: "users",
-          localField: "passengerId",
-          foreignField: "_id",
-          pipeline: [
-            {
-              $project: {
-                name: 1,
-                email: 1,
-                phone: 1,
-                image: 1,
-              },
-            },
-          ],
-          as: "passenger",
-        },
-      },
-
-      {
-        $unwind: {
-          path: "$passenger",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      // Lookup latest payment
-      {
-        $lookup: {
-          from: "payments",
-          localField: "booking._id",
-          foreignField: "bookingId",
-          pipeline: [
-            {
-              $sort: {
-                createdAt: -1,
-              },
-            },
-            {
-              $limit: 1,
-            },
-          ],
-          as: "payment",
-        },
-      },
-
-      {
-        $unwind: {
-          path: "$payment",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      // Calculate ride category
-      {
-        $addFields: {
-          rideCategory: {
-            $switch: {
-              branches: [
-                // Pending request
-                {
-                  case: {
-                    $eq: ["$status", "pending"],
-                  },
-                  then: "pending",
-                },
-
-                // Rejected request
-                {
-                  case: {
-                    $eq: ["$status", "rejected"],
-                  },
-                  then: "rejected",
-                },
-
-                // Cancelled request or booking
-                {
-                  case: {
-                    $or: [
-                      { $eq: ["$status", "cancelled"] },
-                      {
-                        $eq: [
-                          "$booking.bookingStatus",
-                          "cancelled",
-                        ],
-                      },
-                    ],
-                  },
-                  then: "cancelled",
-                },
-
-                // Completed booking or ride
-                {
-                  case: {
-                    $or: [
-                      {
-                        $eq: [
-                          "$booking.bookingStatus",
-                          "completed",
-                        ],
-                      },
-                      {
-                        $eq: ["$ride.status", "completed"],
-                      },
-                    ],
-                  },
-                  then: "completed",
-                },
-
-                // Ongoing ride
-                {
-                  case: {
-                    $or: [
-                      {
-                        $eq: [
-                          "$booking.bookingStatus",
-                          "ongoing",
-                        ],
-                      },
-                      {
-                        $in: [
-                          "$ride.status",
-                          ["in-progress", "ongoing"],
-                        ],
-                      },
-                    ],
-                  },
-                  then: "ongoing",
-                },
-
-                // Accepted request
-                {
-                  case: {
-                    $or: [
-                      { $eq: ["$status", "accepted"] },
-                      {
-                        $eq: [
-                          "$booking.bookingStatus",
-                          "confirmed",
-                        ],
-                      },
-                    ],
-                  },
-                  then: "accepted",
-                },
+            departureTime: {
+              $ifNull: [
+                "$departureTime",
+                "$ride.departureTime",
               ],
-              default: "unknown",
             },
           },
         },
-      },
+      ];
 
-      // Prepare response fields
-      {
-        $addFields: {
-          bookingStatus: "$booking.bookingStatus",
-
-          departureTime: {
-            $ifNull: [
-              "$departureTime",
-              "$ride.departureTime",
+      // 6. Search filter
+      if (escapedSearch) {
+        pipeline.push({
+          $match: {
+            $or: [
+              {
+                "passenger.name": searchRegex,
+              },
+              {
+                "pickupLocation.address": searchRegex,
+              },
+              {
+                "dropLocation.address": searchRegex,
+              },
+              {
+                "ride.pickupLocation.address": searchRegex,
+              },
+              {
+                "ride.dropLocation.address": searchRegex,
+              },
+              {
+                $expr: {
+                  $regexMatch: {
+                    input: { $toString: "$_id" },
+                    regex: escapedSearch,
+                    options: "i",
+                  },
+                },
+              },
+              {
+                $expr: {
+                  $regexMatch: {
+                    input: { $toString: "$ride._id" },
+                    regex: escapedSearch,
+                    options: "i",
+                  },
+                },
+              },
             ],
           },
-        },
-      },
-    ];
+        });
+      }
 
-    // 6. Search filter
-    if (escapedSearch) {
+      // 7. Facet: counts, total and rides
       pipeline.push({
-        $match: {
-          $or: [
+        $facet: {
+          // Counts for all statuses
+          counts: [
             {
-              "passenger.name": searchRegex,
-            },
-            {
-              "pickupLocation.address": searchRegex,
-            },
-            {
-              "dropLocation.address": searchRegex,
-            },
-            {
-              "ride.pickupLocation.address": searchRegex,
-            },
-            {
-              "ride.dropLocation.address": searchRegex,
-            },
-            {
-              $expr: {
-                $regexMatch: {
-                  input: { $toString: "$_id" },
-                  regex: escapedSearch,
-                  options: "i",
-                },
-              },
-            },
-            {
-              $expr: {
-                $regexMatch: {
-                  input: { $toString: "$ride._id" },
-                  regex: escapedSearch,
-                  options: "i",
+              $group: {
+                _id: "$rideCategory",
+                count: {
+                  $sum: 1,
                 },
               },
             },
           ],
-        },
-      });
-    }
 
-    // 7. Facet: counts, total and rides
-    pipeline.push({
-      $facet: {
-        // Counts for all statuses
-        counts: [
-          {
-            $group: {
-              _id: "$rideCategory",
-              count: {
-                $sum: 1,
+          // Total records for selected status
+          total: [
+            ...(selectedStatus !== "all"
+              ? [
+                {
+                  $match: {
+                    rideCategory: selectedStatus,
+                  },
+                },
+              ]
+              : []),
+
+            {
+              $count: "total",
+            },
+          ],
+
+          // Paginated rides
+          rides: [
+            ...(selectedStatus !== "all"
+              ? [
+                {
+                  $match: {
+                    rideCategory: selectedStatus,
+                  },
+                },
+              ]
+              : []),
+
+            {
+              $sort: {
+                departureTime: -1,
+                createdAt: -1,
               },
             },
-          },
-        ],
 
-        // Total records for selected status
-        total: [
-          ...(selectedStatus !== "all"
-            ? [
-                {
-                  $match: {
-                    rideCategory: selectedStatus,
-                  },
-                },
-              ]
-            : []),
-
-          {
-            $count: "total",
-          },
-        ],
-
-        // Paginated rides
-        rides: [
-          ...(selectedStatus !== "all"
-            ? [
-                {
-                  $match: {
-                    rideCategory: selectedStatus,
-                  },
-                },
-              ]
-            : []),
-
-          {
-            $sort: {
-              departureTime: -1,
-              createdAt: -1,
+            {
+              $skip: skip,
             },
-          },
 
-          {
-            $skip: skip,
-          },
+            {
+              $limit: limitNumber,
+            },
+          ],
+        },
+      });
 
-          {
-            $limit: limitNumber,
-          },
-        ],
-      },
-    });
+      // 8. Execute aggregation
+      const result = await RideRequest.aggregate(pipeline);
 
-    // 8. Execute aggregation
-    const result = await RideRequest.aggregate(pipeline);
+      const response = result[0] || {
+        counts: [],
+        total: [],
+        rides: [],
+      };
 
-    const response = result[0] || {
-      counts: [],
-      total: [],
-      rides: [],
-    };
+      // 9. Format counts
+      const counts = {
+        all: 0,
+        pending: 0,
+        accepted: 0,
+        upcoming: 0,
+        ongoing: 0,
+        rejected: 0,
+        cancelled: 0,
+        completed: 0,
+      };
 
-    // 9. Format counts
-    const counts = {
-      all: 0,
-      pending: 0,
-      accepted: 0,
-      upcoming: 0,
-      ongoing: 0,
-      rejected: 0,
-      cancelled: 0,
-      completed: 0,
-    };
+      response.counts.forEach((item) => {
+        if (
+          Object.prototype.hasOwnProperty.call(counts, item._id)
+        ) {
+          counts[item._id] = item.count;
+        }
+      });
 
-    response.counts.forEach((item) => {
-      if (
-        Object.prototype.hasOwnProperty.call(counts, item._id)
-      ) {
-        counts[item._id] = item.count;
-      }
-    });
+      counts.all = response.counts.reduce(
+        (sum, item) => sum + item.count,
+        0
+      );
 
-    counts.all = response.counts.reduce(
-      (sum, item) => sum + item.count,
-      0
-    );
+      // Upcoming is an alias for accepted
+      counts.upcoming = counts.accepted;
 
-    // Upcoming is an alias for accepted
-    counts.upcoming = counts.accepted;
+      // 10. Pagination
+      const totalRides = response.total[0]?.total || 0;
 
-    // 10. Pagination
-    const totalRides = response.total[0]?.total || 0;
+      // 11. Success response
+      return res.status(200).json({
+        success: true,
+        message: "Driver rides fetched successfully.",
 
-    // 11. Success response
-    return res.status(200).json({
-      success: true,
-      message: "Driver rides fetched successfully.",
+        counts,
 
-      counts,
+        pagination: {
+          currentPage: pageNumber,
+          limit: limitNumber,
+          totalRides,
+          totalPages: Math.ceil(totalRides / limitNumber),
+        },
 
-      pagination: {
-        currentPage: pageNumber,
-        limit: limitNumber,
-        totalRides,
-        totalPages: Math.ceil(totalRides / limitNumber),
-      },
+        data: response.rides,
+      });
+    } catch (error) {
+      console.error("Get driver rides error:", error);
 
-      data: response.rides,
-    });
-  } catch (error) {
-    console.error("Get driver rides error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch driver rides.",
-      error: error.message,
-    });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch driver rides.",
+        error: error.message,
+      });
+    }
   }
-}
 
-   async completeRide(req, res) {
+  async completeRide(req, res) {
     const session = await mongoose.startSession();
 
     try {
       const driverId = req.user.id;
       const { bookingId } = req.params;
 
+      // 1. Validate IDs
       if (
         !mongoose.Types.ObjectId.isValid(bookingId) ||
         !mongoose.Types.ObjectId.isValid(driverId)
@@ -2239,164 +1709,134 @@ class DriverRidesController {
       const bookingObjectId = new mongoose.Types.ObjectId(bookingId);
       const driverObjectId = new mongoose.Types.ObjectId(driverId);
 
-      let completedRide;
-      let passengerBookings = [];
+      let completedBooking;
+      let rideId;
+      let completedAt;
 
-      const completedAt = new Date();
-
+      // 2. Run transaction
       await session.withTransaction(async () => {
-        // 1. FIND BOOKING AND VERIFY DRIVER
-
-        const bookingData = await Booking.aggregate([
-          {
-            $match: {
-              _id: bookingObjectId,
-              bookingStatus: "confirmed",
-            },
-          },
-          {
-            $lookup: {
-              from: Ride.collection.name,
-              localField: "rideId",
-              foreignField: "_id",
-              as: "ride",
-            },
-          },
-          {
-            $unwind: "$ride",
-          },
-          {
-            $match: {
-              "ride.driverId": driverObjectId,
-            },
-          },
-          {
-            $project: {
-              rideId: "$ride._id",
-              rideStatus: "$ride.status",
-            },
-          },
-          { $limit: 1 },
-        ]).session(session);
-
-        if (!bookingData.length) {
-          throw new Error("BOOKING_NOT_FOUND");
-        }
-
-        const { rideId, rideStatus } = bookingData[0];
-
-        // 2. CHECK RIDE STATUS
-
-        if (rideStatus === "completed") {
-          throw new Error("RIDE_ALREADY_COMPLETED");
-        }
-
-        if (!["scheduled", "ongoing"].includes(rideStatus)) {
-          throw new Error("RIDE_CANNOT_BE_COMPLETED");
-        }
-
-        // 3. COMPLETE RIDE
-
-        const rideUpdate = await Ride.updateOne(
-          {
-            _id: rideId,
-            driverId: driverObjectId,
-            status: { $in: ["scheduled", "ongoing"] },
-          },
-          {
-            $set: {
-              status: "completed",
-              completedAt,
-            },
-          },
-          { session },
-        );
-
-        if (rideUpdate.modifiedCount !== 1) {
-          throw new Error("RIDE_UPDATE_FAILED");
-        }
-
-        // 4. UPDATE ALL CONFIRMED BOOKINGS
-        // Do not mark bookings completed until payment succeeds.
-
-        await Booking.updateMany(
-          {
-            rideId,
-            bookingStatus: "confirmed",
-          },
-          {
-            $set: {
-              tripCompletedAt: completedAt,
-              paymentStatus: "pending",
-            },
-          },
-          { session },
-        );
-
-        // 5. FETCH ALL PASSENGER BOOKINGS
-
-        passengerBookings = await Booking.find({
-          rideId,
+        // Find the selected passenger's booking
+        const booking = await Booking.findOne({
+          _id: bookingObjectId,
           bookingStatus: "confirmed",
+          tripCompletedAt: null,
         })
-          .select("_id passengerId rideId fare seatsBooked paymentStatus")
           .session(session)
           .lean();
 
-        // 6. FETCH COMPLETED RIDE
+        if (!booking) {
+          throw new Error("BOOKING_NOT_FOUND");
+        }
 
-        completedRide = await Ride.findById(rideId).session(session).lean();
+        // Find the shared ride and verify driver ownership
+        const ride = await Ride.findOne({
+          _id: booking.rideId,
+          driverId: driverObjectId,
+          status: { $in: ["scheduled", "ongoing"] },
+        })
+          .session(session)
+          .lean();
+
+        if (!ride) {
+          throw new Error("RIDE_NOT_FOUND");
+        }
+
+        rideId = ride._id;
+        completedAt = new Date();
+
+        // 3. Complete ONLY this passenger's booking
+        // const bookingUpdate = await Booking.updateOne(
+        //   {
+        //     _id: bookingObjectId,
+        //     rideId,
+        //     bookingStatus: "confirmed",
+        //     tripCompletedAt: null,
+        //   },
+        //   {
+        //     $set: {
+        //       tripCompletedAt: completedAt,
+        //       paymentStatus: "pending",
+        //     },
+        //   },
+        //   { session },
+        // );
+
+        const bookingUpdate = await Booking.updateOne(
+  {
+    _id: bookingObjectId,
+    rideId,
+    bookingStatus: "confirmed",
+    tripCompletedAt: null,
+  },
+  {
+    $set: {
+      bookingStatus: "completed",
+      tripCompletedAt: completedAt,
+      paymentStatus: "pending",
+    },
+  },
+  { session },
+);
+
+        if (bookingUpdate.modifiedCount !== 1) {
+          throw new Error("BOOKING_ALREADY_COMPLETED");
+        }
+
+        // 4. Fetch the updated booking
+        completedBooking = await Booking.findById(bookingObjectId)
+          .session(session)
+          .lean();
+
+        // IMPORTANT:
+        // Do not update Ride.status here.
+        // Other passengers may still be travelling.
       });
 
-      // TRANSACTION HAS COMMITTED.
-      // SEND SOCKET NOTIFICATIONS AFTER COMMIT.
-
+      // 5. Socket.IO notification to ONLY this passenger
       const io = req.app.get("io");
 
       if (io) {
-        passengerBookings.forEach((booking) => {
-          io.to(`user:${booking.passengerId.toString()}`).emit(
-            "rideCompleted",
-            {
-              bookingId: booking._id,
-              rideId: booking.rideId,
-              fare: booking.fare,
-              seatsBooked: booking.seatsBooked,
-              paymentStatus: "pending",
-              message: "Your ride is completed. Please complete your payment.",
-            },
-          );
-        });
+        io.to(`user:${completedBooking.passengerId.toString()}`).emit(
+          "rideCompleted",
+          {
+            bookingId: completedBooking._id,
+            rideId: completedBooking.rideId,
+            passengerId: completedBooking.passengerId,
+            fare: completedBooking.fare,
+            seatsBooked: completedBooking.seatsBooked,
+            paymentStatus: "pending",
+            tripCompletedAt: completedAt,
+            message:
+              "Your journey is completed. Please complete your payment.",
+          },
+        );
       }
 
+      // 6. Response
       return res.status(200).json({
         success: true,
-        message: "Ride completed. Passenger payments are now pending.",
+        message: "Passenger journey completed. Payment is now pending.",
         data: {
-          ride: completedRide,
-          passengers: passengerBookings,
-          totalPassengers: passengerBookings.length,
+          booking: completedBooking,
+          rideId,
+          paymentStatus: "pending",
         },
       });
     } catch (error) {
-      console.error("Complete Ride Error:", error);
+      console.error("Complete Passenger Ride Error:", error);
 
       const errors = {
         BOOKING_NOT_FOUND: {
           status: 404,
-          message: "Booking not found or you are not authorized.",
+          message: "Booking not found, already completed, or not eligible.",
         },
-        RIDE_ALREADY_COMPLETED: {
-          status: 400,
-          message: "This ride is already completed.",
+        RIDE_NOT_FOUND: {
+          status: 404,
+          message: "Ride not found or you are not authorized.",
         },
-        RIDE_CANNOT_BE_COMPLETED: {
-          status: 400,
-          message: "This ride cannot be completed.",
-        },
-        RIDE_UPDATE_FAILED: {
-          status: 400,
-          message: "Unable to complete ride.",
+        BOOKING_ALREADY_COMPLETED: {
+          status: 409,
+          message: "This passenger's journey has already been completed.",
         },
       };
 

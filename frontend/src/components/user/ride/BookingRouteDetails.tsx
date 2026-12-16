@@ -1,10 +1,5 @@
 import { useAppSelector } from "../../../hooks/useRedux";
 
-// interface BookingRouteDetailsProps {
-//   pickupAddress?: string;
-//   dropAddress?: string;
-// }
-
 const BookingRouteDetails = () => {
 
   const { currentBooking } = useAppSelector(

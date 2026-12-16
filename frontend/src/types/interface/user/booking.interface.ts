@@ -1,5 +1,3 @@
-
-
 export interface BookingRequestPayload {
   driverId: string;
   rideId?: string | null;
@@ -60,13 +58,6 @@ export interface RideRequest {
   };
 }
 
-// export interface BookingState {
-//   isLoading: boolean;
-//   isError: string | null;
-//   bookingRequests: RideRequest[];
-//   isBookingActive: boolean;
-// }
-
 export interface Driver {
   _id: string;
   email: string;
@@ -102,12 +93,10 @@ export interface DriverLocation {
   longitude: number;
 }
 
-
-
 export interface Location {
   address: string;
   type: "Point";
-  coordinates: [number, number]; // [longitude, latitude]
+  coordinates: [number, number];
 }
 
 export interface DriverDetails {
@@ -175,12 +164,6 @@ export interface CurrentBooking {
   updatedAt: string;
 }
 
-// export interface CurrentBookingResponse {
-  
-//   data: CurrentBooking | null;
-// }
-
-
 export interface BookingState {
   bookingRequests: RideRequest[];
   myBookings: Booking[];
@@ -196,19 +179,3 @@ export interface BookingState {
 isRouteLoading: boolean;
 }
 
-
-
-
-// interface BookingState {
-//   bookingRequests: RideRequest[];
-//   myBookings: Booking[];
-//   isLoading: boolean;
-//   isError: boolean;
-// }
-
-// const initialState: BookingState = {
-//   bookingRequests: [],
-//   myBookings: [],
-//   isLoading: false,
-//   isError: false,
-// };

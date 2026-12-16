@@ -1,4 +1,4 @@
-// src/components/driver/activeRide/ActiveRideActions.tsx
+
 
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle } from "lucide-react";
@@ -13,6 +13,8 @@ import {
 const ActiveRideActions = () => {
   const { bookingId } = useParams<{ bookingId: string }>();
 
+  console.log("bookingId", bookingId);
+  
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 

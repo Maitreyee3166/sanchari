@@ -65,7 +65,7 @@ class PaymentController {
       const booking = bookingResult[0];
 
       // 3. Check ride completion
-      if (booking.rideStatus !== "completed" || !booking.tripCompletedAt) {
+      if (!booking.tripCompletedAt) {
         return res.status(400).json({
           success: false,
           message: "Payment is available only after ride completion.",
@@ -73,7 +73,7 @@ class PaymentController {
       }
 
       // 4. Check booking status
-      if (booking.bookingStatus !== "confirmed") {
+      if (booking.bookingStatus !== "completed") {
         return res.status(400).json({
           success: false,
           message: "This booking is not eligible for payment.",
@@ -437,7 +437,7 @@ class PaymentController {
           {
             _id: payment.bookingId,
             passengerId,
-            bookingStatus: "confirmed",
+            bookingStatus: "completed",
             paymentStatus: "processing",
           },
           {

@@ -183,7 +183,7 @@ const routes = createBrowserRouter([
                 element: <DriverComplaints />,
               },
               {
-                path: "active-ride/:bookingId",
+                path: "ride/current-ride/:bookingId",
                 element: <DriverActiveRide />,
               },
 

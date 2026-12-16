@@ -1,4 +1,3 @@
-// src/components/driver/activeRide/ActiveRideOverview.tsx
 
 import {
   Car,

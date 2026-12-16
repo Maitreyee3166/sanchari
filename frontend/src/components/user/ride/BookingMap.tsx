@@ -165,7 +165,7 @@ const BookingMap = ({
   );
 
   return (
-    <div className="relative h-[450px] w-full overflow-hidden rounded-2xl border border-slate-200">
+    <div className="relative h-[450px] w-full overflow-hidden rounded-1xl border border-slate-200">
 
       <MapContainer
         center={pickup}

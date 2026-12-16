@@ -10,7 +10,7 @@ export interface RideRequestPassenger {
 
 export interface RideRequestLocation {
   address: string;
-  coordinates: [number, number]; // [longitude, latitude]
+  coordinates: [number, number]; 
   type: "Point";
 }
 
@@ -162,21 +162,17 @@ export interface DriverState {
   rideRequests: DriverRideRequest[];
   bookingStatus: string;
   bookingRequests: RideRequest[];
-  // bookingRequests: RideRequest;
   isBookingActive: boolean;
   pickupAddress: SearchLocation | null;
   dropAddress: SearchLocation | null;
   driverCoordinates: [number, number] | null;
 
-  // Active ride
   activeRide: ActiveRide | null;
   activeRideLoading: boolean;
   activeRideError: string | null;
 
-  // driverCoordinates: [number, number] | null;
   roadRoutes: Record<string, [number, number][]>;
 
-  // Driver All Rides
   allRides: DriverMyRide[];
   allRideCounts: DriverMyRideCounts;
   pagination: DriverMyRidePagination;

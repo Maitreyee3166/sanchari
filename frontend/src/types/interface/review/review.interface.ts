@@ -79,7 +79,7 @@ export interface GetDriverReviewsResponse {
 }
 
 export interface ReviewState {
-  // Driver dashboard reviews
+ 
   reviews: DriverReview[];
 
   averageRating: number;
@@ -88,22 +88,18 @@ export interface ReviewState {
   positivePercentage: number;
   ratingBreakdown: RatingBreakdown[];
 
-  // Review dialog
   bookingId: string | null;
   rating: number;
   comment: string;
   isOpen: boolean;
 
-  // Create review status
   isLoading: boolean;
   isError: string | null;
   isSuccess: boolean;
 
-  // Fetch reviews status
   isFetchingReviews: boolean;
   fetchReviewsError: string | null;
 
-  // Search and filter
   search: string;
   ratingFilter: string;
 

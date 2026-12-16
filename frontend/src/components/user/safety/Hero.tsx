@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 const Hero = () => {
   return (
     <section
-      className="relative min-h-[560px] w-full bg-cover bg-center pt-30"
+      className="relative min-h-[560px] w-full bg-cover bg-center"
       style={{
         backgroundImage: `
           linear-gradient(
@@ -17,9 +17,9 @@ const Hero = () => {
         `,
       }}
     >
-      <div>
-        <div className="relative mx-auto grid ms: 30 items-center gap-14 lg:grid-cols-2">
-          <div>
+     <div className="relative z-10 mx-auto max-w-7xl px-2 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+        
+        
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-500 bg-emerald-50 px-4 py-2">
               <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
 
@@ -44,7 +44,7 @@ const Hero = () => {
               <span className="text-emerald-600"> Our Priority </span>
             </h1>
 
-            <p className="mt-7 text-base font-bold leading-7 max-w-9/12 text-slate-600 sm:text-lg">
+            <p className="mt-7 text-base font-bold leading-7 max-w-6/12 text-slate-600 sm:text-lg">
               Explore the world with confidence. Follow our safety guidelines
               and make every journey memorable with Sanchari.
             </p>
@@ -97,8 +97,7 @@ const Hero = () => {
               </div>
             </div>
           </div>
-        </div>
-      </div>
+       
     </section>
   )
 }
