@@ -1,5 +1,3 @@
-
-
 const RideHeader = () => {
   return (
     <div className="mb-10 max-w-3xl">

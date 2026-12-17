@@ -10,11 +10,6 @@ import { Bell } from "lucide-react";
 import ProfileDropdown from "../../components/ProfileDropdown";
 
 const Header = () => {
-
-  //  const dispatch = useAppDispatch();
-  //   const { notifications, unreadCount } = useAppSelector(
-  //   (state) => state.notification
-  // );
   
   return (
     <AppBar

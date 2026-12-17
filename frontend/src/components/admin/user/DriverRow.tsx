@@ -123,7 +123,7 @@ const DriverRow = ({ driver }: DriverRowProps) => {
           </TableCell>
 
           <TableCell align="center">
-            {driver.isVerified ? (
+            {driver.application.status === "approved" ? (
               <UserCheck size={20} color="#16a34a" />
             ) : (
               <FiAlertCircle size={20} color="#dc2626" />

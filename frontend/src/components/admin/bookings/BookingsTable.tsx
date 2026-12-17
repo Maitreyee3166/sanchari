@@ -3,22 +3,18 @@ import {
   Paper,
   Table,
   TableBody,
+  TableCell,
   TableContainer,
-  TablePagination,
+  TableRow,
   Typography,
 } from "@mui/material";
-import { setAdminBookingPage, setAdminBookingRowsPerPage } from "../../../store/slice/adminBooking.slice";
 import BookingTableHeader from "./BookingsTableHeader";
 import BookingTableRow from "./BookingsTableRow";
-import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
-
-// Other imports...
+import { useAppSelector } from "../../../hooks/useRedux";
 
 const BookingsTable = () => {
-  const dispatch = useAppDispatch();
-
-  const { bookings, pagination, page, rowsPerPage } = useAppSelector(
-    (state) => state.adminBooking
+  const { bookings, pagination } = useAppSelector(
+    (state) => state.adminBooking,
   );
 
   return (
@@ -45,29 +41,33 @@ const BookingsTable = () => {
           <BookingTableHeader />
 
           <TableBody>
-            {bookings.map((booking) => (
-              <BookingTableRow
-                key={booking._id}
-                booking={booking}
-              />
-            ))}
+            {bookings.length === 0 ? (
+              <TableRow
+                hover
+                sx={{
+                  "&:hover": {
+                    bgcolor: "#F8FAFC",
+                  },
+                  "& td": {
+                    borderBottom: "1px solid #F1F5F9",
+                    py: 1.8,
+                  },
+                }}
+              >
+                <TableCell colSpan={12} align="center" sx={{ py: 5 }}>
+                  <Typography color="text.secondary">No Booking Found</Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              <>
+                {bookings.map((booking) => (
+                  <BookingTableRow key={booking._id} booking={booking} />
+                ))}{" "}
+              </>
+            )}
           </TableBody>
         </Table>
       </TableContainer>
-
-      <TablePagination
-        component="div"
-        count={pagination.totalBookings}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        rowsPerPageOptions={[5, 10, 25]}
-        onPageChange={(_, newPage) =>
-          dispatch(setAdminBookingPage(newPage))
-        }
-        onRowsPerPageChange={(event) =>
-          dispatch(setAdminBookingRowsPerPage(Number(event.target.value)))
-        }
-      />
     </Paper>
   );
 };

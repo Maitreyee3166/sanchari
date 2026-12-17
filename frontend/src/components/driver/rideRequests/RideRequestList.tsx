@@ -505,10 +505,10 @@ const RideRequestList = () => {
                       !ride.booking?._id ||
                       ride.booking?.bookingStatus === "completed"
                     }
-                    // disabled={!ride.booking?.rideId}
+                    
                     onClick={() => {
                       const bookingId = ride.booking?._id;
-                      // const rideId = ride.booking?.rideId;
+                    
                       if (!bookingId) {
                         toast.error(
                           "Booking ID not found. Please refresh ride requests.",
@@ -516,7 +516,6 @@ const RideRequestList = () => {
                         return;
                       }
 
-                      // navigate(`/driver/active-ride/${rideId}`);
                       navigate(`/driver/ride/current-ride/${bookingId}`);
                     }}
                     startIcon={<MapPin size={16} />}

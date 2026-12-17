@@ -33,49 +33,6 @@ const NearbyDriverCard: React.FC<NearbyDriversCardProps> = ({ driver }) => {
 
   console.log("requestStatus in driver card", requestStatus);
 
-  // const formatTime = (time: string) =>
-  //   new Date(time).toLocaleTimeString("en-IN", {
-  //     hour: "2-digit",
-  //     minute: "2-digit",
-  //     hour12: true,
-  //   });
-
-  // const getDayLabel = (time: string) => {
-  //   const rideDate = new Date(time);
-  //   const today = new Date();
-
-  //   if (rideDate.toDateString() === today.toDateString()) {
-  //     return "Today";
-  //   }
-
-  //   const tomorrow = new Date();
-  //   tomorrow.setDate(today.getDate() + 1);
-
-  //   if (rideDate.toDateString() === tomorrow.toDateString()) {
-  //     return "Tomorrow";
-  //   }
-
-  //   return rideDate.toLocaleDateString("en-IN", {
-  //     day: "numeric",
-  //     month: "short",
-  //   });
-  // };
-
-  // const getTimeDifference = (start: string, end: string) => {
-  //   const difference = new Date(end).getTime() - new Date(start).getTime();
-
-  //   return {
-  //     hours: Math.floor(difference / 3600000),
-  //     minutes: Math.floor((difference % 3600000) / 60000),
-  //     totalMinutes: difference / 60000,
-  //   };
-  // };
-
-  // const timeDifference = getTimeDifference(
-  //   searchPayload.startTime,
-  //   searchPayload.departureTime,
-  // );
-
   const handleViewRide = (driver: any, type: "booked" | "new") => {
     console.log("Selected driver:", driver);
     console.log("Ride type:", type);

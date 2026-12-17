@@ -47,7 +47,7 @@ class AdminDriverController {
       const totalUsers = allDrivers[0]?.metadata[0]?.totalDrivers || 0;
 
       const totalPages = Math.ceil(totalUsers / limit);
-
+      
       return res.status(httpStatusCode.OK).json({
         success: true,
         message: "Drivers fetched successfully",
@@ -177,14 +177,14 @@ class AdminDriverController {
         });
       }
 
-      if (user.application.status === "approved" || user.isVerified) {
+      if (application.status === "approved" || user.isVerified) {
         return res.status(400).json({
           success: false,
           message: "This driver application has already been approved",
         });
       }
 
-      if (user.application.status === "rejected" || !user.isVerified) {
+      if (application.status === "rejected") {
         return res.status(400).json({
           success: false,
           message: "This driver application has already been rejected",
@@ -200,7 +200,7 @@ class AdminDriverController {
 
       // Update user role & status
       user.role = status === "approved" ? "driver" : "user";
-      user.isVerified = status === "approved";
+       user.isVerified = true;
       await user.save();
 
       // Fetch complete updated details

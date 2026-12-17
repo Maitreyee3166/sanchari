@@ -11,11 +11,11 @@ class UserController {
       const skip = (page - 1) * limit;
 
       const totalUsers = await User.countDocuments({
-        role: "user",
-        isVerified: true,
+        role: "user"
+        
       });
 
-      const allUsers = await User.find({ role: "user", isVerified: true })
+      const allUsers = await User.find({ role: "user" })
         .select("-password -refreshToken")
         .skip(skip)
         .limit(limit)

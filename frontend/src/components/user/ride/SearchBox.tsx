@@ -11,8 +11,6 @@ import {
   userRideSearchThunk,
 } from "../../../store/slice/ride.slice";
 
-// Get passenger's current GPS location.
-// GeoJSON format: [longitude, latitude]
 const getPassengerCoordinates = (): Promise<[number, number]> => {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {

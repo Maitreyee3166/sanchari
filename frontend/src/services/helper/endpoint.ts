@@ -74,4 +74,13 @@ export const endpoint = {
     admin: "/admin/review/all" ,
   },
 
+  chat: {
+    create: "/chat/create",
+    getall: "/chat",
+    messageRead: "/chat",
+    message: "/chat",
+    messageSend: "/chat",
+    markRead: "/chat"
+  }
+
 };

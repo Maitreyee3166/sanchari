@@ -35,18 +35,19 @@ const menuItems = [
   { title: "Rides", path: "/admin/rides", icon: Route },
   { title: "Bookings", path: "/admin/bookings", icon: CalendarCheck },
   { title: "Payments", path: "/admin/payments", icon: Wallet },
-  {
-    title: "Safety & Complaints",
-    path: "/admin/safety-and-complaints",
-    icon: ShieldAlert,
-  },
+  
   { title: "Reviews", path: "/admin/reviews", icon: Star },
   {
     title: "Reports & Analytics",
     path: "/admin/reports-and-analytics",
     icon: ChartNoAxesCombined,
   },
-  // { title: "Settings", path: "/admin/Settings", icon: Settings },
+  {
+    title: "Safety & Complaints",
+    path: "/admin/safety-and-complaints",
+    icon: ShieldAlert,
+  },
+
 ];
 
 const Sidebar = () => {

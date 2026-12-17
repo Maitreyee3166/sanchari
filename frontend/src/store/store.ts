@@ -15,6 +15,7 @@ import adminRideReducer from "./slice/adminRide.slice";
 import adminBookingReducer from "./slice/adminBooking.slice";
 import adminDashboardReducer from "./slice/adminDashboard.slice";
 import driverDashboardReducer from "./slice/driverdashboard.slice";
+import chatReducer from "./slice/chat.slice";
 
 const store = configureStore({
     reducer : {
@@ -34,6 +35,7 @@ const store = configureStore({
         adminBooking: adminBookingReducer,
         adminDashboard: adminDashboardReducer,
         driverdashboard: driverDashboardReducer,
+        chat: chatReducer,
     }
 })
 

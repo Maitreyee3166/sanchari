@@ -84,7 +84,7 @@ class UserController {
 
       await User.findByIdAndUpdate(
         userId,
-        { isVerified: false },
+        { isVerified: false, role: "driver" },
         { new: true },
       );
 

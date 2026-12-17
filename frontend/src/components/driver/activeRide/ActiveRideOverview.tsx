@@ -6,13 +6,18 @@ import {
 } from "lucide-react";
 
 import { useAppSelector } from "../../../hooks/useRedux";
+import ChatWindow from "../../chat/ChatWindow";
 
 const ActiveRideOverview = () => {
-  const ride = useAppSelector(
-    (state) => state.driver.activeRide,
+  const { activeRide } = useAppSelector(
+    (state) => state.driver
   );
 
-  const passengers = ride?.passengers ?? [];
+  const {
+    activeChat
+  } = useAppSelector((state) => state.chat);
+
+  const passengers = activeRide?.passengers ?? [];
 
   return (
     <div className="bg-emerald-50 rounded-xl p-5 border">
@@ -20,6 +25,16 @@ const ActiveRideOverview = () => {
         <Car size={20} className="inline mr-2" />
         Ride Overview
       </h3>
+
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        {activeChat && activeRide?.driverId && (
+          <ChatWindow
+            chatId={activeChat._id}
+            currentUserId={activeRide.driverId}
+            chatUser={activeChat.chatUser}
+          />
+        )}
+      </div>
 
       <div className="flex justify-between mb-3 text-sm">
         <span>
@@ -36,7 +51,7 @@ const ActiveRideOverview = () => {
           Ride Status
         </span>
 
-        <strong>{ride?.status ?? "N/A"}</strong>
+        <strong>{activeRide?.status ?? "N/A"}</strong>
       </div>
     </div>
   );

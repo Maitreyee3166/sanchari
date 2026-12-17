@@ -26,6 +26,7 @@ import {
   getBookingCoordinates,
   getRideRequest,
 } from "../../../services/helper/booking";
+import { Car, MapPin } from "lucide-react";
 
 type Coordinates = [number, number];
 
@@ -208,10 +209,21 @@ const BookedRideMap = () => {
           )}
 
           <div className="flex flex-wrap items-center gap-5 p-4 text-sm text-gray-600">
-            <span>🚗 Driver</span>
-            <span>🟢 Pickup</span>
-            <span>🔴 Drop</span>
-          </div>
+  <span className="flex items-center gap-2">
+    <Car size={18} className="text-emerald-600" />
+    Driver
+  </span>
+
+  <span className="flex items-center gap-2">
+    <MapPin size={18} className="text-emerald-600" />
+    Pickup
+  </span>
+
+  <span className="flex items-center gap-2">
+    <MapPin size={18} className="text-red-500" />
+    Drop
+  </span>
+</div>
         </>
       ) : (
         <div className="flex h-64 items-center justify-center text-gray-500">

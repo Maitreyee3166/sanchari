@@ -226,8 +226,7 @@ const paymentSlice = createSlice({
         state.isVerifying = false;
         state.isSuccess = action.payload.success && action.payload.paymentStatus === "paid";
 
-        state.paymentStatus =
-          action.payload.paymentStatus === "paid" ? "paid" : "rejected";
+        state.paymentStatus = "paid"
       })
       
       .addCase(verifyPaymentThunk.rejected, (state, action) => {

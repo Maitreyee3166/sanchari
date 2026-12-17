@@ -8,7 +8,8 @@ import ExistingPassengersSection from "./ExistingPassengersSection";
 import SeatSelectionSection from "./SeatSelectionSection";
 
 import BookingDialogFooter from "./BookingDialogFooter";
-import FareSummarySection from "./areSummarySection";
+import FareSummarySection from "./FareSummarySection";
+
 
 const BookingRideDetailsDialog = () => {
 

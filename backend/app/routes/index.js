@@ -22,6 +22,9 @@ const paymentRoutes = require("./user/payment.route");
 const reviewRoutes = require("./user/review.route");
 const rideRoutes = require("./user/ride.route");
 
+
+const chatRoutes = require("./chat/chat.route");
+
 const router = express.Router();
 
 
@@ -53,6 +56,10 @@ router.use('/user', userRouter);
 router.use("/ride", rideRoutes);
 router.use("/payment", paymentRoutes);
 router.use("/reviews", reviewRoutes);
+
+// chat
+
+router.use("/chat", chatRoutes);
 
 
 module.exports = router;

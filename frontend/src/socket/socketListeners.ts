@@ -1,5 +1,17 @@
+import type { Dispatch, UnknownAction } from "redux";
+
+import {
+  receiveMessage,
+  updateMessagesRead,
+} from "../store/slice/chat.slice";
 
 import { addNotification } from "../store/slice/notification.slice";
+
+import type {
+  Message,
+  MessageReadPayload,
+} from "../types/interface/chat/chat.interface";
+
 import socket from "./socket";
 
 // All notification events emitted by the backend.
@@ -16,13 +28,11 @@ const notificationEvents = [
 
 type NotificationEvent = (typeof notificationEvents)[number];
 
-type NotificationDispatch = (
-  action: ReturnType<typeof addNotification>
-) => unknown;
+// Allow notification actions and chat actions.
+type NotificationDispatch = Dispatch<UnknownAction>;
 
 interface SocketNotificationData {
   id?: string;
-
   title?: string;
   message?: string;
   type?: string;
@@ -47,7 +57,7 @@ interface SocketNotificationData {
   createdAt?: string;
 }
 
-// Store exact handlers to prevent duplicate listeners.
+// Store exact notification handlers.
 const notificationHandlers: Partial<
   Record<
     NotificationEvent,
@@ -55,12 +65,23 @@ const notificationHandlers: Partial<
   >
 > = {};
 
-// Register Socket.IO listeners.
+// Store exact chat handlers.
+let chatMessageHandler: ((message: Message) => void) | null = null;
+
+let chatReadHandler:
+  | ((data: MessageReadPayload) => void)
+  | null = null;
+
+// Register all Socket.IO listeners.
 export const registerSocketListeners = (
   dispatch: NotificationDispatch
 ) => {
-  // Remove previously registered listeners.
+  // Remove previously registered listeners first.
   removeSocketListeners();
+
+  // ==========================================
+  // RIDE NOTIFICATION LISTENERS
+  // ==========================================
 
   notificationEvents.forEach((event) => {
     const handler = (data: SocketNotificationData = {}) => {
@@ -68,10 +89,10 @@ export const registerSocketListeners = (
       console.log("Notification data:", data);
 
       let title = data.title || "Ride Notification";
+
       let message =
         data.message || "You have a new notification";
 
-      // Customize notification messages.
       switch (event) {
         case "rideRequestAccepted":
           title = "Ride Request Accepted";
@@ -123,7 +144,6 @@ export const registerSocketListeners = (
           break;
       }
 
-      // Dispatch notification to Redux.
       dispatch(
         addNotification({
           id:
@@ -132,7 +152,6 @@ export const registerSocketListeners = (
 
           title,
           message,
-
           type: event,
 
           rideRequestId: data.rideRequestId,
@@ -151,23 +170,53 @@ export const registerSocketListeners = (
       );
     };
 
-    // Save handler reference.
     notificationHandlers[event] = handler;
 
-    // Attach listener.
     socket.on(event, handler);
   });
 
-  // Connect socket if not already connected.
+  // ==========================================
+  // REAL-TIME CHAT MESSAGE LISTENER
+  // ==========================================
+
+  const handleNewMessage = (message: Message) => {
+    console.log("NEW CHAT MESSAGE:", message);
+
+    dispatch(receiveMessage(message));
+  };
+
+  chatMessageHandler = handleNewMessage;
+
+  socket.on("newMessage", handleNewMessage);
+
+  // ==========================================
+  // CHAT MESSAGE READ RECEIPT LISTENER
+  // ==========================================
+
+  const handleMessageRead = (data: MessageReadPayload) => {
+    console.log("CHAT MESSAGE READ:", data);
+
+    dispatch(updateMessagesRead(data));
+  };
+
+  chatReadHandler = handleMessageRead;
+
+  socket.on("messageRead", handleMessageRead);
+
+  // ==========================================
+  // CONNECT SOCKET
+  // ==========================================
+
   if (!socket.connected) {
     socket.connect();
   }
 
-  console.log("Socket notification listeners registered.");
+  console.log("Socket notification and chat listeners registered.");
 };
 
 // Remove only listeners registered by this file.
 export const removeSocketListeners = () => {
+  // Remove ride notification listeners.
   notificationEvents.forEach((event) => {
     const handler = notificationHandlers[event];
 
@@ -178,92 +227,17 @@ export const removeSocketListeners = () => {
     }
   });
 
-  console.log("Socket notification listeners removed.");
+  // Remove chat message listener.
+  if (chatMessageHandler) {
+    socket.off("newMessage", chatMessageHandler);
+    chatMessageHandler = null;
+  }
+
+  // Remove chat read receipt listener.
+  if (chatReadHandler) {
+    socket.off("messageRead", chatReadHandler);
+    chatReadHandler = null;
+  }
+
+  console.log("Socket notification and chat listeners removed.");
 };
-
-
-
-
-// import { addNotification } from "../store/slice/notification.slice";
-// import socket from "./socket";
-
-// const notificationEvents = [
-//   "rideRequestReceived",
-//   "rideRequestSent",
-//   "newPassengerJoinedRequest",
-//   "rideRequestAccepted",
-//   "rideRequestRejected",
-//   "rideRequestCancelled",
-//   "rideCompleted",
-// ] as const;
-
-// type NotificationEvent = (typeof notificationEvents)[number];
-
-// type NotificationDispatch = (
-//   action: ReturnType<typeof addNotification>
-// ) => unknown;
-
-// interface SocketNotificationData {
-//   id?: string;
-//   title?: string;
-//   message?: string;
-//   rideRequestId?: string;
-//   driverId?: string;
-//   passengerId?: string;
-//   rideId?: string;
-//   createdAt?: string;
-// }
-
-// // Store only our notification handlers.
-// const notificationHandlers: Partial<
-//   Record<
-//     NotificationEvent,
-//     (data: SocketNotificationData) => void
-//   >
-// > = {};
-
-// // Register notification listeners.
-// export const registerSocketListeners = (
-//   dispatch: NotificationDispatch
-// ) => {
-//   // Remove previous notification handlers only.
-//   removeSocketListeners();
-
-//   notificationEvents.forEach((event) => {
-//     const handler = (data: SocketNotificationData) => {
-//       console.log("🔔 EVENT RECEIVED:", event);
-//       console.log("Notification data:", data);
-
-//       dispatch(
-//         addNotification({
-//           id: data.id || `${event}-${Date.now()}`,
-//           title: data.title || "Ride notification",
-//           message: data.message || "You have a new notification",
-//           type: event,
-//           rideRequestId: data.rideRequestId,
-//           driverId: data.driverId,
-//           passengerId: data.passengerId,
-//           rideId: data.rideId,
-//           createdAt: data.createdAt || new Date().toISOString(),
-//           read: false,
-//         })
-//       );
-//     };
-
-//     notificationHandlers[event] = handler;
-
-//     socket.on(event, handler);
-//   });
-// };
-
-// // Remove only our notification listeners.
-// export const removeSocketListeners = () => {
-//   notificationEvents.forEach((event) => {
-//     const handler = notificationHandlers[event];
-
-//     if (handler) {
-//       socket.off(event, handler);
-//       delete notificationHandlers[event];
-//     }
-//   });
-// };

@@ -25,7 +25,7 @@ const BookingPayment = () => {
 
   const { currentBooking } = useAppSelector((state) => state.booking);
 
-  const { isProcessing } = useAppSelector((state) => state.payment);
+  const { isProcessing, paymentStatus } = useAppSelector((state) => state.payment);
 
   if (!currentBooking) return null;
 
@@ -52,7 +52,7 @@ const BookingPayment = () => {
       <CouponPaymentDialog />
 
       {/* Payment status / Pay button */}
-      {currentBooking.paymentStatus === "paid" ? (
+      {paymentStatus === "paid" ? (
         <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 py-3 font-semibold text-emerald-700">
           <CheckCircle size={20} />
           Payment Successful

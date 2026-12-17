@@ -16,7 +16,6 @@ const Ride = () => {
   const nearbyDrivers = searchResults?.nearbyDrivers ?? [];
   const matchingRides = searchResults?.matchingRides ?? [];
 
-
   return (
     <main className="min-h-screen bg-slate-50">
       <section

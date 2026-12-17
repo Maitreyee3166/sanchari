@@ -100,7 +100,7 @@ const RidesTable = () => {
               <TableRow>
                 <TableCell colSpan={8} align="center" sx={{ py: 5 }}>
                   <Typography color="text.secondary">
-                    No rides found.
+                    No rides found
                   </Typography>
                 </TableCell>
               </TableRow>

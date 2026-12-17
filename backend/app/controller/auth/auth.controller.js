@@ -328,7 +328,7 @@ class UserController {
       if (!existingUser.isVerified) {
         return res.status(httpStatusCode.FORBIDDEN).json({
           success: false,
-          message: "Please verify your email before logging in.",
+          message: "Please verify your email or contact admin before logging in.",
         });
       }
 

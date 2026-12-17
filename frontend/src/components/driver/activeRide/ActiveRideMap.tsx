@@ -46,7 +46,7 @@ const ActiveRideMap = () => {
       {mapCenter ? (
         <MapContainer
           center={mapCenter}
-          zoom={13}
+          zoom={0}
           scrollWheelZoom
           style={{
             height: "560px",
@@ -115,7 +115,7 @@ const ActiveRideMap = () => {
           })}
         </MapContainer>
       ) : (
-        <div className="h-[620px] flex items-center justify-center bg-gray-100 rounded-xl">
+        <div className="h-[500px] flex items-center justify-center bg-gray-100 rounded-xl">
           Waiting for location...
         </div>
       )}

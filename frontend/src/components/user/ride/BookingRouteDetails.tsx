@@ -7,9 +7,9 @@ const BookingRouteDetails = () => {
   );
 
   return (
-    <div className="mb-6 rounded-2xl bg-white p-5 shadow-sm">
-      <h2 className="mb-4 font-bold text-gray-800">Your Route</h2>
-
+    <div className="mt-4 mb-4">
+      <h2 className="mb-4 font-bold text-gray-800">Your Route Details</h2>
+ 
       <div className="space-y-4">
         <div className="flex gap-3">
           <span className="mt-1 h-3 w-3 rounded-full bg-emerald-600" />
@@ -17,7 +17,7 @@ const BookingRouteDetails = () => {
             <p className="text-xs text-gray-500">Pickup</p>
             <p className="font-medium">
               {currentBooking?.rideId?.pickupLocation?.address}
-              {/* {pickupAddress || "Pickup address unavailable"} */}
+          
             </p>
           </div>
         </div>
@@ -27,7 +27,7 @@ const BookingRouteDetails = () => {
           <div>
             <p className="text-xs text-gray-500">Drop</p>
             <p className="font-medium">
-              {/* {dropAddress || "Drop address unavailable"} */}
+              
               {currentBooking?.rideId?.dropLocation?.address}
             </p>
           </div>

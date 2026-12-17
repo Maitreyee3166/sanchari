@@ -50,6 +50,7 @@ const MyRides = () => {
       <RideStatusFilters />
 
       <RideList />
+      
 
       {/* <RidePagination /> */}
     </Box>
