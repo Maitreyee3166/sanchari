@@ -22,7 +22,7 @@ const DashboardStats: FC<DashboardStatsProps> = ({ cardKey }) => {
         <Box
           sx={{
             display: "flex",
-            gap: 28,
+            gap: 26,
           }}
         >
           <Typography variant="h4" sx={{ mt: 1, mb: 2, fontWeight: 700 }}>

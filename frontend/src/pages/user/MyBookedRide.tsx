@@ -29,7 +29,7 @@ const MyBookedRide = () => {
     (state) => state.booking,
   );
 
-  const { chats, activeChat } = useAppSelector((state) => state.chat);
+  const { chats } = useAppSelector((state) => state.chat);
 
   // 1. Fetch booking when page loads
   useEffect(() => {
