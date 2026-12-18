@@ -9,13 +9,9 @@ import {
   Typography,
 } from "@mui/material";
 
-import { Eye } from "lucide-react";
-
-import { useAppDispatch } from "../../../hooks/useRedux";
+import { Eye, Trash } from "lucide-react";
 
 import type { BookingTableRowProps } from "../../../types/interface/admin/booking.interface";
-
-import { openAdminBookingDetails } from "../../../store/slice/adminBooking.slice";
 
 const bookingStyles: Record<string, { color: string; bg: string }> = {
   confirmed: { color: "#2563EB", bg: "#EFF6FF" },
@@ -43,8 +39,6 @@ const formatDate = (date?: string) => {
 };
 
 const BookingTableRow = ({ booking }: BookingTableRowProps) => {
-  const dispatch = useAppDispatch();
-
   const bookingStatus = bookingStyles[booking.bookingStatus?.toLowerCase()] || {
     color: "#64748B",
     bg: "#F1F5F9",
@@ -61,10 +55,6 @@ const BookingTableRow = ({ booking }: BookingTableRowProps) => {
       sx={{
         "&:hover": {
           bgcolor: "#F8FAFC",
-        },
-        "& td": {
-          borderBottom: "1px solid #F1F5F9",
-          py: 1.8,
         },
       }}
     >
@@ -220,21 +210,35 @@ const BookingTableRow = ({ booking }: BookingTableRowProps) => {
       </TableCell>
 
       {/* Actions */}
-      <TableCell align="center">
-        <Tooltip title="View Booking Details">
+
+      <TableCell
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+          justifyContent: "center",
+          mt: 4,
+          mb: 6,
+          
+        }}
+      >
+        <Tooltip title="View Review">
           <IconButton
             size="small"
-            onClick={() => dispatch(openAdminBookingDetails(booking._id))}
-            sx={{
-              color: "#059669",
-              bgcolor: "#ECFDF5",
-              borderRadius: 1.5,
-              "&:hover": {
-                bgcolor: "#D1FAE5",
-              },
-            }}
+            sx={{ color: "primary.main" }}
+            aria-label="View review"
           >
-            <Eye size={17} />
+            <Eye size={18} />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Delete Review">
+          <IconButton
+            size="small"
+            sx={{ color: "error.main" }}
+            aria-label="Delete review"
+          >
+            <Trash size={18} />
           </IconButton>
         </Tooltip>
       </TableCell>

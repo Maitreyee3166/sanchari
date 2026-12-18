@@ -114,7 +114,6 @@ const { pagination } = useAppSelector(
             <Tooltip title="View User">
               <IconButton
                 size="small"
-                // onClick={() => setSelectedUser(user)}
                 sx={{
                   color: "#2563eb",
                   bgcolor: "#eff6ff",

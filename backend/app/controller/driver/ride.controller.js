@@ -402,13 +402,6 @@ async acceptRideRequest(req, res) {
 
       passengerCount = confirmedBookings.length;
 
-      // Only EXISTING passengers can receive a discount.
-      // The newly joined passenger is excluded.
-      //
-      // Only update bookings that:
-      // - Are still confirmed
-      // - Have pending payment
-      // - Have not completed their trip
       const eligibleBookings = await Booking.find({
         rideId: acceptedRide._id,
         _id: { $ne: newBooking._id },

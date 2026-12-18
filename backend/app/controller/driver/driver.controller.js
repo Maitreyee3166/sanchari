@@ -43,11 +43,7 @@ class DriverController {
         rideId: { $in: driverRideIds },
         bookingStatus: "confirmed",
       }).select("_id rideId bookingStatus");
-
-      // =====================================
-      // DRIVER GOING OFFLINE
-      // =====================================
-
+      
       if (!isAvailable) {
         if (activeBooking) {
           return res.status(400).json({
@@ -65,9 +61,7 @@ class DriverController {
         });
       }
 
-      // =====================================
       // DRIVER GOING ONLINE
-      // =====================================
 
       // 5. Validate coordinates
       // GeoJSON coordinate order: [longitude, latitude].
@@ -144,12 +138,12 @@ class DriverController {
         },
       );
 
-      console.log("DRIVER LOCATION SAVED:", {
-        driverId: driverId.toString(),
-        coordinates: availability.currentLocation.coordinates,
-        isAvailable: availability.isAvailable,
-        lastActiveAt: availability.lastActiveAt,
-      });
+      // console.log("DRIVER LOCATION SAVED:", {
+      //   driverId: driverId.toString(),
+      //   coordinates: availability.currentLocation.coordinates,
+      //   isAvailable: availability.isAvailable,
+      //   lastActiveAt: availability.lastActiveAt,
+      // });
 
       // 9. Send success response
       return res.status(httpStatusCode.OK).json({
@@ -172,11 +166,7 @@ class DriverController {
   }
 
   async driverDashboard(req, res) {
-    console.log("====================================");
-    console.log("DRIVER DASHBOARD CONTROLLER CALLED");
-    console.log("Authenticated Driver:", req.user?.id);
-    console.log("====================================");
-
+    
     try {
       // -----------------------------------
       // 1. VALIDATE DRIVER ID
@@ -600,22 +590,15 @@ class DriverController {
 
         dashboard: {
           totalEarnings,
-
           completedRides: completedBookings.length,
-
           upcomingRides: confirmedBookings.length,
-
           averageRating: Number(averageRating.toFixed(1)),
-
           totalReviews,
-
           monthlyEarnings,
-
           previousMonthEarnings,
         },
 
         weeklyEarnings,
-
         rides,
       });
     } catch (error) {

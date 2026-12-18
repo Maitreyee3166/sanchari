@@ -14,10 +14,11 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  Tooltip,
   Typography,
 } from "@mui/material";
 
-import { Eye } from "lucide-react";
+import { Eye, Trash } from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 
@@ -264,18 +265,36 @@ const PaymentsTable = () => {
                     </TableCell>
 
                     {/* Details action */}
-                    <TableCell>
-                      <IconButton
-                        size="small"
-                        onClick={() =>
-                          dispatch(openPaymentDetails(payment._id))
-                        }
-                        sx={{ color: "#2563EB" }}
-                        title="View transaction"
-                      >
-                        <Eye size={17} />
-                      </IconButton>
-                    </TableCell>
+                    <TableCell
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1,
+                              justifyContent: "center",
+                               pt: 5,
+                      pb: 5
+                            }}
+                          >
+                            <Tooltip title="View Review">
+                              <IconButton
+                                size="small"
+                                sx={{ color: "primary.main" }}
+                                aria-label="View review"
+                              >
+                                <Eye size={18} />
+                              </IconButton>
+                            </Tooltip>
+                    
+                            <Tooltip title="Delete Review">
+                              <IconButton
+                                size="small"
+                                sx={{ color: "error.main" }}
+                                aria-label="Delete review"
+                              >
+                                <Trash size={18} />
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
                   </TableRow>
                 );
               })

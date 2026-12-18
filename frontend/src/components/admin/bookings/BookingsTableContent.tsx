@@ -1,6 +1,5 @@
 
 import {
-  CircularProgress,
   Table,
   TableBody,
   TableCell,
@@ -17,7 +16,7 @@ import BookingsTableRow from "./BookingsTableRow";
 
 const BookingsTableContent = () => {
 
-  const { bookings, isLoading } = useAppSelector(
+  const { bookings } = useAppSelector(
     (state) => state.adminBooking
   );
 
@@ -43,13 +42,7 @@ const BookingsTableContent = () => {
         </TableHead>
 
          <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={9} align="center" sx={{ py: 5 }}>
-                <CircularProgress size={28} />
-              </TableCell>
-            </TableRow>
-          ) : bookings.length === 0 ? (
+           { bookings.length === 0 ? (
             <TableRow>
               <TableCell colSpan={9} align="center" sx={{ py: 5 }}>
                 <Typography color="text.secondary" sx={{ fontSize: 13 }}>

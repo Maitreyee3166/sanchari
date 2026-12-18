@@ -1,4 +1,3 @@
-
 import {
   Avatar,
   Chip,
@@ -17,10 +16,7 @@ import {
   Typography,
 } from "@mui/material";
 
-import {
-  Eye,
-  MapPin,
-} from "lucide-react";
+import { Eye, MapPin, Trash } from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 
@@ -33,13 +29,9 @@ import {
 const RidesTable = () => {
   const dispatch = useAppDispatch();
 
-  const {
-    rides,
-    pagination,
-    page,
-    rowsPerPage,
-    isLoading,
-  } = useAppSelector((state) => state.adminRide);
+  const { rides, pagination, page, rowsPerPage, isLoading } = useAppSelector(
+    (state) => state.adminRide,
+  );
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -79,10 +71,7 @@ const RidesTable = () => {
                 "Status",
                 "Actions",
               ].map((heading) => (
-                <TableCell
-                  key={heading}
-                  sx={{ fontWeight: 700 }}
-                >
+                <TableCell key={heading} sx={{ fontWeight: 700 }}>
                   {heading}
                 </TableCell>
               ))}
@@ -99,9 +88,7 @@ const RidesTable = () => {
             ) : rides.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} align="center" sx={{ py: 5 }}>
-                  <Typography color="text.secondary">
-                    No rides found
-                  </Typography>
+                  <Typography color="text.secondary">No rides found</Typography>
                 </TableCell>
               </TableRow>
             ) : (
@@ -120,7 +107,11 @@ const RidesTable = () => {
                   </TableCell>
 
                   <TableCell>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{ alignItems: "center" }}
+                    >
                       <Avatar
                         src={ride.passenger.image || ""}
                         sx={{
@@ -141,7 +132,11 @@ const RidesTable = () => {
                   </TableCell>
 
                   <TableCell>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{ alignItems: "center" }}
+                    >
                       <Avatar
                         src={ride.driver.image || ""}
                         sx={{
@@ -182,11 +177,14 @@ const RidesTable = () => {
                   <TableCell>
                     <Typography sx={{ fontSize: 13 }}>
                       {ride.departureTime
-                        ? new Date(ride.departureTime).toLocaleDateString("en-IN", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })
+                        ? new Date(ride.departureTime).toLocaleDateString(
+                            "en-IN",
+                            {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            },
+                          )
                         : "N/A"}
                     </Typography>
                   </TableCell>
@@ -209,16 +207,34 @@ const RidesTable = () => {
                     />
                   </TableCell>
 
-                  <TableCell>
-                    <Tooltip title="View Ride">
+                  <TableCell
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1,
+                      justifyContent: "center",
+                      
+                      pt: 5,
+                      pb: 5
+                    }}
+                  >
+                    <Tooltip title="View Review">
                       <IconButton
                         size="small"
-                        color="primary"
-                        onClick={() =>
-                          dispatch(openAdminRideDetails(ride._id))
-                        }
+                        sx={{ color: "primary.main" }}
+                        aria-label="View review"
                       >
-                        <Eye size={17} />
+                        <Eye size={18} />
+                      </IconButton>
+                    </Tooltip>
+
+                    <Tooltip title="Delete Review">
+                      <IconButton
+                        size="small"
+                        sx={{ color: "error.main" }}
+                        aria-label="Delete review"
+                      >
+                        <Trash size={18} />
                       </IconButton>
                     </Tooltip>
                   </TableCell>
@@ -233,14 +249,10 @@ const RidesTable = () => {
         component="div"
         count={pagination.totalRides}
         page={page}
-        onPageChange={(_, newPage) =>
-          dispatch(setAdminRidePage(newPage))
-        }
+        onPageChange={(_, newPage) => dispatch(setAdminRidePage(newPage))}
         rowsPerPage={rowsPerPage}
         onRowsPerPageChange={(e) =>
-          dispatch(
-            setAdminRideRowsPerPage(Number(e.target.value))
-          )
+          dispatch(setAdminRideRowsPerPage(Number(e.target.value)))
         }
         rowsPerPageOptions={[5, 10, 25, 50]}
       />

@@ -41,7 +41,7 @@ const Navbar = () => {
     }`;
 
   return (
-    <nav className="fixed left-0 top-0 z-50 flex w-full items-center justify-between bg-gradient-to-r from-emerald-950 to-teal-700 px-4 py-3 text-white shadow-lg backdrop-blur-xl sm:px-7">
+     <nav className="fixed left-0 top-0 z-50 flex w-full items-center justify-between bg-gradient-to-r from-emerald-950 to-teal-700 px-4 py-3 text-white shadow-lg backdrop-blur-xl sm:px-7"> 
       {/* Logo */}
       <NavLink to="/" className="flex items-center gap-2">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-900 text-xl font-black text-white shadow-md">
