@@ -151,7 +151,7 @@ const MyBookedRide = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-[#f4f3ea] px-4 pt-28 pb-10 md:px-8">
+      <div className="min-h-screen bg-[#f8faf9] px-4 pt-28 pb-10 md:px-8">
         {isLoading && (
           <div className="flex min-h-screen items-center justify-center p-6">
             <CircularProgress />

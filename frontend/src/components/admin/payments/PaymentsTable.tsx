@@ -23,7 +23,6 @@ import { Eye, Trash } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 
 import {
-  openPaymentDetails,
   setPaymentPage,
   setPaymentRowsPerPage,
 } from "../../../store/slice/adminPayment.slice";

@@ -21,7 +21,6 @@ import { Eye, MapPin, Trash } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 
 import {
-  openAdminRideDetails,
   setAdminRidePage,
   setAdminRideRowsPerPage,
 } from "../../../store/slice/adminRide.slice";
