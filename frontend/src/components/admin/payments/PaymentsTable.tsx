@@ -12,7 +12,6 @@ import {
   TableCell,
   TableContainer,
   TableHead,
-  TablePagination,
   TableRow,
   Tooltip,
   Typography,
@@ -20,12 +19,7 @@ import {
 
 import { Eye, Trash } from "lucide-react";
 
-import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
-
-import {
-  setPaymentPage,
-  setPaymentRowsPerPage,
-} from "../../../store/slice/adminPayment.slice";
+import { useAppSelector } from "../../../hooks/useRedux";
 
 const statusStyles: Record<
   string,
@@ -59,13 +53,10 @@ const statusStyles: Record<
 };
 
 const PaymentsTable = () => {
-  const dispatch = useAppDispatch();
-
+ 
   const {
     payments,
     pagination,
-    page,
-    rowsPerPage,
     isLoading,
   } = useAppSelector((state) => state.adminPayment);
 
@@ -315,25 +306,6 @@ const PaymentsTable = () => {
           </TableBody>
         </Table>
       </TableContainer>
-
-      {/* Server pagination */}
-      <TablePagination
-        component="div"
-        count={pagination.totalTransactions}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        rowsPerPageOptions={[5, 10, 25]}
-        onPageChange={(_, newPage) =>
-          dispatch(setPaymentPage(newPage))
-        }
-        onRowsPerPageChange={(event) =>
-          dispatch(
-            setPaymentRowsPerPage(
-              Number(event.target.value)
-            )
-          )
-        }
-      />
     </Paper>
   );
 };

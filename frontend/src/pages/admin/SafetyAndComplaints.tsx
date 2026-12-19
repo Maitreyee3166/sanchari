@@ -153,13 +153,6 @@ const SafetyAndComplaints = () => {
     (item) => item.status === "Resolved"
   ).length;
 
-  const highPriorityCount = complaints.filter(
-    (item) =>
-      item.priority === "High" &&
-      item.status !== "Resolved" &&
-      item.status !== "Rejected"
-  ).length;
-
   const filteredComplaints = useMemo(() => {
     return complaints.filter((item) => {
       const searchText = search.toLowerCase();
@@ -271,7 +264,7 @@ const SafetyAndComplaints = () => {
         p: { md: 3 },
         bgcolor: "#f8fafc",
         minHeight: "100vh",
-        mt: "45px",
+        mt: "20px",
        
       }}
     >
@@ -285,34 +278,6 @@ const SafetyAndComplaints = () => {
       >
         
       </Stack>
-
-      {/* High Priority Alert */}
-      {highPriorityCount > 0 && (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 2,
-            mb: 3,
-            border: "1px solid #fecaca",
-            bgcolor: "#fff7f7",
-            borderRadius: 3,
-          }}
-        >
-          <Stack direction="row" spacing={1.5}>
-            <AlertTriangle size={22} color="#dc2626" />
-
-            <Box>
-              <Typography color="#991b1b">
-                High Priority Reports Require Attention
-              </Typography>
-              <Typography sx={{ fontSize: 13, color: "#7f1d1d" }}>
-                {highPriorityCount} unresolved high-priority complaint(s)
-                need investigation.
-              </Typography>
-            </Box>
-          </Stack>
-        </Paper>
-      )}
 
       {/* Statistics */}
       <Box
@@ -334,7 +299,7 @@ const SafetyAndComplaints = () => {
             sx={{
               p: 2.5,
               border: "1px solid #e2e8f0",
-              borderRadius: 3,
+              borderRadius: 1,
             }}
           >
             <Stack direction="row" >
@@ -374,13 +339,13 @@ const SafetyAndComplaints = () => {
           p: 2.5,
           mb: 4,
           border: "1px solid #e2e8f0",
-          borderRadius: 3,
+          borderRadius: 1,
         }}
       >
         <Stack
           direction={{ xs: "column", sm: "row" }}
-        //   justifyContent="space-between"
-        //   alignItems={{ xs: "flex-start", sm: "center" }}
+       sx={{justifyContent: "space-between",
+        alignItems: "center" }}
           spacing={2}
         >
           <Stack direction="row" spacing={2}>
@@ -413,7 +378,7 @@ const SafetyAndComplaints = () => {
             variant="outlined"
             color="error"
             startIcon={<Phone size={17} />}
-            sx={{ textTransform: "none", borderRadius: 2 }}
+            sx={{ textTransform: "none", borderRadius: 1 }}
             onClick={() => window.open("tel:112")}
           >
             Emergency: 112

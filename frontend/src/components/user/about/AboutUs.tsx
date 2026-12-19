@@ -11,14 +11,14 @@ const AboutUs = () => {
           {/* Section Heading */}
           <div className="mx-auto mb-12 max-w-7xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500 bg-emerald-50 px-4 py-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 sm:text-sm">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700  sm:text-sm">
                 Who We Are
               </span>
             </div>
 
-            <h2 className="mt-5 max-w-3xl text-3xl font-extrabold leading-tight text-slate-900 md:text-5xl">
-              Making Every Journey
-              <span className="text-emerald-600"> More Connected.</span>
+            <h2 className="mt-5 max-w-3xl text-3xl font-extrabold leading-tight text-emerald-950 md:text-5xl">
+             
+              <span className="bg-gradient-to-r from-emerald-950 to-teal-600 bg-clip-text text-transparent">Making Every Journey More Connected.</span>
             </h2>
 
             <p className="mt-5 max-w-3xl text-base leading-8 text-slate-600">

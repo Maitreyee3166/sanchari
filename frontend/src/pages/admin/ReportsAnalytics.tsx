@@ -6,9 +6,6 @@ import {
   Typography,
   Stack,
   Grid,
-  Select,
-  MenuItem,
-  FormControl,
   Table,
   TableBody,
   TableCell,
@@ -18,8 +15,6 @@ import {
   Chip,
   Divider,
 } from "@mui/material";
-
-import type { SelectChangeEvent } from "@mui/material";
 
 import {
   AreaChart,
@@ -158,14 +153,14 @@ const StatCard = ({
       p: 2.5,
       height: "100%",
       border: "1px solid #E5E7EB",
-      borderRadius: 3,
+      borderRadius: 1,
       backgroundColor: "#FFFFFF",
     }}
   >
     <Stack
       direction="row"
-    //   justifyContent="space-between"
-    //   alignItems="center"
+   sx={{ justifyContent: "space-between",
+    alignItems: "center"}}
     >
       <Typography sx={{ color: "#64748B", fontSize: 13, fontWeight: 500 }}>
         {title}
@@ -225,45 +220,18 @@ const StatCard = ({
 const ReportsAnalytics = () => {
   const [period, setPeriod] = useState<Period>("30days");
 
-  const handlePeriodChange = (event: SelectChangeEvent) => {
-    setPeriod(event.target.value as Period);
-  };
-
+  console.log(setPeriod);
+  
   return (
-    <Box sx={{ p: { md: 3 }, backgroundColor: "#F8FAFC", minHeight: "100vh", mt: "45px" }}>
+    <Box sx={{ p: { md: 3 }, backgroundColor: "#F8FAFC", minHeight: "100vh", mt: "20px" }}>
       {/* Header */}
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        // justifyContent="space-between"
-        // alignItems={{ xs: "flex-start", sm: "center" }}
+        sx={{ justifyContent: "space-between",
+    alignItems: "center", mb: 3}}
         spacing={2}
-        sx={{ mb: 3 }}
+      
       >
-        {/* <Box>
-          <Typography sx={{ fontSize: 25, fontWeight: 700, color: "#111827" }}>
-            Reports & Analytics
-          </Typography>
-          <Typography sx={{ color: "#64748B", fontSize: 13, mt: 0.5 }}>
-            Monitor your platform performance and business growth.
-          </Typography>
-        </Box> */}
-
-        <FormControl size="small" sx={{ minWidth: 160 }}>
-          <Select
-            value={period}
-            onChange={handlePeriodChange}
-            sx={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: 2,
-              fontSize: 13,
-            }}
-          >
-            <MenuItem value="7days">Last 7 days</MenuItem>
-            <MenuItem value="30days">Last 30 days</MenuItem>
-            <MenuItem value="90days">Last 90 days</MenuItem>
-            <MenuItem value="year">This year</MenuItem>
-          </Select>
-        </FormControl>
       </Stack>
 
       {/* Overview Cards */}
@@ -321,7 +289,7 @@ const ReportsAnalytics = () => {
             sx={{
               p: 2.5,
               border: "1px solid #E5E7EB",
-              borderRadius: 3,
+              borderRadius: 1,
             }}
           >
             <Box sx={{ mb: 3 }}>
@@ -369,7 +337,7 @@ const ReportsAnalytics = () => {
               p: 2.5,
               height: "100%",
               border: "1px solid #E5E7EB",
-              borderRadius: 3,
+              borderRadius: 1,
             }}
           >
             <Typography sx={{ fontSize: 16, fontWeight: 700, color: "#111827" }}>
@@ -412,7 +380,7 @@ const ReportsAnalytics = () => {
           p: 2.5,
           mb: 3,
           border: "1px solid #E5E7EB",
-          borderRadius: 3,
+          borderRadius: 1,
         }}
       >
         <Typography sx={{ fontSize: 16, fontWeight: 700, color: "#111827" }}>
@@ -452,7 +420,7 @@ const ReportsAnalytics = () => {
       {/* Performance Summary */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 3 }}>
+          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 1 }}>
             <Stack direction="row" spacing={1.5} >
               <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: "#EFF6FF", color: "#2563EB" }}>
                 <MapPin size={20} />
@@ -466,7 +434,7 @@ const ReportsAnalytics = () => {
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 3 }}>
+          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 1 }}>
             <Stack direction="row" spacing={1.5} >
               <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: "#FEF3C7", color: "#D97706" }}>
                 <Star size={20} />
@@ -480,7 +448,7 @@ const ReportsAnalytics = () => {
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 3 }}>
+          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 1 }}>
             <Stack direction="row" spacing={1.5} >
               <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: "#FEE2E2", color: "#DC2626" }}>
                 <ShieldAlert size={20} />
@@ -494,7 +462,7 @@ const ReportsAnalytics = () => {
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 3 }}>
+          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid #E5E7EB", borderRadius: 1 }}>
             <Stack direction="row" spacing={1.5} >
               <Box sx={{ p: 1.2, borderRadius: 2, bgcolor: "#ECFDF5", color: "#059669" }}>
                 <CalendarDays size={20} />
@@ -513,7 +481,7 @@ const ReportsAnalytics = () => {
         elevation={0}
         sx={{
           border: "1px solid #E5E7EB",
-          borderRadius: 3,
+          borderRadius: 1,
           overflow: "hidden",
         }}
       >
@@ -577,9 +545,6 @@ const ReportsAnalytics = () => {
         </TableContainer>
       </Paper>
 
-      <Typography sx={{ fontSize: 11, color: "#94A3B8", mt: 2 }}>
-        * Sample analytics data for demonstration. Connect your backend APIs for live reports.
-      </Typography>
     </Box>
   );
 };

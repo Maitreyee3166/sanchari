@@ -37,7 +37,7 @@ const PassengerFeedback = () => {
       elevation={0}
       sx={{
         p: { xs: 2, md: 3 },
-        borderRadius: 3,
+        borderRadius: 1,
         border: "1px solid #e2e8f0",
       }}
     >
@@ -133,7 +133,7 @@ const PassengerFeedback = () => {
         sx={{
           width: 60,
           height: 60,
-          borderRadius: "50%",
+          borderRadius: "10%",
           bgcolor: "#f1f5f9",
           display: "grid",
           placeItems: "center",

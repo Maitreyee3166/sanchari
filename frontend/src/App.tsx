@@ -17,6 +17,7 @@ function App() {
         <Toaster richColors position="top-right" closeButton />
         <Provider store={store}>
           <SocketInitializer />
+         
           <RouterProvider router={routes} />
         </Provider>
       </ThemeProvider>

@@ -10,25 +10,17 @@ import {
   TableCell,
   TableContainer,
   TableHead,
-  TablePagination,
   TableRow,
   Tooltip,
   Typography,
 } from "@mui/material";
 
 import { Eye, MapPin, Trash } from "lucide-react";
+import { useAppSelector } from "../../../hooks/useRedux";
 
-import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
-
-import {
-  setAdminRidePage,
-  setAdminRideRowsPerPage,
-} from "../../../store/slice/adminRide.slice";
 
 const RidesTable = () => {
-  const dispatch = useAppDispatch();
-
-  const { rides, pagination, page, rowsPerPage, isLoading } = useAppSelector(
+  const { rides, isLoading } = useAppSelector(
     (state) => state.adminRide,
   );
 
@@ -243,18 +235,6 @@ const RidesTable = () => {
           </TableBody>
         </Table>
       </TableContainer>
-
-      <TablePagination
-        component="div"
-        count={pagination.totalRides}
-        page={page}
-        onPageChange={(_, newPage) => dispatch(setAdminRidePage(newPage))}
-        rowsPerPage={rowsPerPage}
-        onRowsPerPageChange={(e) =>
-          dispatch(setAdminRideRowsPerPage(Number(e.target.value)))
-        }
-        rowsPerPageOptions={[5, 10, 25, 50]}
-      />
     </Paper>
   );
 };

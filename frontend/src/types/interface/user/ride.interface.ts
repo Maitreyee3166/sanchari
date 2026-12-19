@@ -1,7 +1,7 @@
 export interface RideSearchPayload {
   pickupCoordinates: [number, number];
   dropCoordinates: [number, number];
-  passengerCoordinates: [number, number];
+  // passengerCoordinates: [number, number];
 
   pickupAddress: string;
   dropAddress: string;

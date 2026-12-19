@@ -21,7 +21,7 @@ const RatingOverview = () => {
       elevation={0}
       sx={{
         p: { xs: 2, md: 3 },
-        borderRadius: 3,
+        borderRadius: 1,
         border: "1px solid #e2e8f0",
         mb: 3,
       }}

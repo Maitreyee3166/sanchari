@@ -11,50 +11,50 @@ import {
   userRideSearchThunk,
 } from "../../../store/slice/ride.slice";
 
-const getPassengerCoordinates = (): Promise<[number, number]> => {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error("Geolocation is not supported by your browser."));
-      return;
-    }
+// const getPassengerCoordinates = (): Promise<[number, number]> => {
+//   return new Promise((resolve, reject) => {
+//     if (!navigator.geolocation) {
+//       reject(new Error("Geolocation is not supported by your browser."));
+//       return;
+//     }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const coordinates: [number, number] = [
-          position.coords.longitude,
-          position.coords.latitude,
-        ];
+//     navigator.geolocation.getCurrentPosition(
+//       (position) => {
+//         const coordinates: [number, number] = [
+//           position.coords.longitude,
+//           position.coords.latitude,
+//         ];
 
-        resolve(coordinates);
-      },
-      (error) => {
-        switch (error.code) {
-          case error.PERMISSION_DENIED:
-            reject(
-              new Error("Please allow location access to find nearby drivers."),
-            );
-            break;
+//         resolve(coordinates);
+//       },
+//       (error) => {
+//         switch (error.code) {
+//           case error.PERMISSION_DENIED:
+//             reject(
+//               new Error("Please allow location access to find nearby drivers."),
+//             );
+//             break;
 
-          case error.POSITION_UNAVAILABLE:
-            reject(new Error("Your current location is unavailable."));
-            break;
+//           case error.POSITION_UNAVAILABLE:
+//             reject(new Error("Your current location is unavailable."));
+//             break;
 
-          case error.TIMEOUT:
-            reject(new Error("Location request timed out. Please try again."));
-            break;
+//           case error.TIMEOUT:
+//             reject(new Error("Location request timed out. Please try again."));
+//             break;
 
-          default:
-            reject(new Error("Unable to get your current location."));
-        }
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
-      },
-    );
-  });
-};
+//           default:
+//             reject(new Error("Unable to get your current location."));
+//         }
+//       },
+//       {
+//         enableHighAccuracy: true,
+//         timeout: 15000,
+//         maximumAge: 0,
+//       },
+//     );
+//   });
+// };
 
 const SearchBox = () => {
   const dispatch = useAppDispatch();
@@ -81,9 +81,9 @@ const SearchBox = () => {
       toast.info("Getting your current location...");
 
       // 1. Get passenger's actual current location
-      const passengerCoordinates = await getPassengerCoordinates();
+      // const passengerCoordinates = await getPassengerCoordinates();
 
-      console.log("Passenger current location:", passengerCoordinates);
+      // console.log("Passenger current location:", passengerCoordinates);
 
       toast.info("Finding your locations...");
 
@@ -101,7 +101,7 @@ const SearchBox = () => {
         setSearchPayload({
           pickupCoordinates: pickup.coordinates,
           dropCoordinates: drop.coordinates,
-          passengerCoordinates,
+          // passengerCoordinates,
         }),
       );
 
@@ -114,7 +114,7 @@ const SearchBox = () => {
         dropCoordinates: drop.coordinates,
 
         // Passenger's actual current location
-        passengerCoordinates,
+        // passengerCoordinates,
 
         departureTime: new Date(searchPayload.departureTime).toISOString(),
         startTime: searchPayload.startTime,
@@ -141,18 +141,37 @@ const SearchBox = () => {
   };
 
   return (
-    <div className="w-[75vw] max-w-none mx-auto rounded-3xl border border-slate-200/80 bg-white p-3 shadow-xl shadow-slate-200/50">
-      <div className="flex items-stretch gap-3">
-        {/* From & To */}
-        <div className="flex min-w-0 flex-[2] gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 transition-all duration-200 hover:border-emerald-300 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-emerald-500/10">
-            <MapPin size={21} className="shrink-0 text-emerald-600" />
+    <div className="mx-auto w-[75vw] max-w-7xl rounded-[2rem] border border-emerald-100 bg-gradient-to-br from-white via-white to-emerald-50/60 shadow-2xl shadow-emerald-900/5 sm:p-5">
+      {/* Search Heading */}
+      <div className="mb-2 flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+          <Search size={22} />
+        </div>
+        <div>
+          <h3 className="text-lg font-extrabold tracking-tight text-slate-800">
+            Find Your Ride
+          </h3>
+          <p className="text-xs font-medium text-slate-400">
+            Choose your journey details to explore available rides
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        {/* FIRST ROW: FROM AND TO */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {/* FROM */}
+          <div className="group flex min-w-0 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition-all duration-300 hover:border-emerald-300 hover:shadow-md focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-colors group-focus-within:bg-emerald-100">
+              <MapPin size={22} />
+            </div>
+
             <div className="min-w-0 flex-1">
               <label
                 htmlFor="from"
-                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400"
+                className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-[0.15em] text-emerald-700"
               >
-                From
+                Pickup Location
               </label>
               <input
                 id="from"
@@ -160,20 +179,24 @@ const SearchBox = () => {
                 onChange={(e) =>
                   dispatch(setSearchPayload({ pickupAddress: e.target.value }))
                 }
-                placeholder="Enter pickup location"
+                placeholder="Where are you starting?"
                 className="w-full border-none bg-transparent p-0 text-sm font-semibold text-slate-700 outline-none placeholder:font-normal placeholder:text-slate-400 focus:ring-0"
               />
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 transition-all duration-200 hover:border-teal-300 focus-within:border-teal-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-teal-500/10">
-            <MapPin size={21} className="shrink-0 text-teal-600" />
+          {/* TO */}
+          <div className="group flex min-w-0 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition-all duration-300 hover:border-teal-300 hover:shadow-md focus-within:border-teal-500 focus-within:ring-4 focus-within:ring-teal-500/10">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600 transition-colors group-focus-within:bg-teal-100">
+              <MapPin size={22} />
+            </div>
+
             <div className="min-w-0 flex-1">
               <label
                 htmlFor="to"
-                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400"
+                className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-[0.15em] text-teal-700"
               >
-                To
+                Destination
               </label>
               <input
                 id="to"
@@ -181,72 +204,86 @@ const SearchBox = () => {
                 onChange={(e) =>
                   dispatch(setSearchPayload({ dropAddress: e.target.value }))
                 }
-                placeholder="Enter destination"
+                placeholder="Where do you want to go?"
                 className="w-full border-none bg-transparent p-0 text-sm font-semibold text-slate-700 outline-none placeholder:font-normal placeholder:text-slate-400 focus:ring-0"
               />
             </div>
           </div>
         </div>
 
-        {/* Date */}
-        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 transition-all duration-200 hover:border-emerald-300 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-emerald-500/10">
-          <CalendarDays size={21} className="shrink-0 text-emerald-600" />
-          <div className="min-w-0 flex-1">
-            <label
-              htmlFor="date"
-              className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400"
-            >
-              Departure
-            </label>
-            <input
-              id="date"
-              type="datetime-local"
-              value={searchPayload.departureTime}
-              onChange={(e) =>
-                dispatch(setSearchPayload({ departureTime: e.target.value }))
-              }
-              className="w-full min-w-0 border-none bg-transparent p-0 text-sm font-semibold text-slate-700 outline-none focus:ring-0"
-            />
+        {/* SECOND ROW: DEPARTURE AND PASSENGERS */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {/* DEPARTURE */}
+          <div className="group flex min-w-0 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition-all duration-300 hover:border-emerald-300 hover:shadow-md focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-colors group-focus-within:bg-emerald-100">
+              <CalendarDays size={22} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <label
+                htmlFor="date"
+                className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-[0.15em] text-emerald-700"
+              >
+                Departure Date & Time
+              </label>
+              <input
+                id="date"
+                type="datetime-local"
+                value={searchPayload.departureTime}
+                onChange={(e) =>
+                  dispatch(setSearchPayload({ departureTime: e.target.value }))
+                }
+                className="w-full min-w-0 border-none bg-transparent p-0 text-sm font-semibold text-slate-700 outline-none focus:ring-0"
+              />
+            </div>
+          </div>
+
+          {/* PASSENGERS */}
+          <div className="group flex min-w-0 items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition-all duration-300 hover:border-emerald-300 hover:shadow-md focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-colors group-focus-within:bg-emerald-100">
+              <Users size={22} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <label
+                htmlFor="passengers"
+                className="mb-1.5 block text-[11px] font-extrabold uppercase tracking-[0.15em] text-emerald-700"
+              >
+                Passengers
+              </label>
+              <select
+                id="passengers"
+                value={searchPayload.seatsRequired}
+                onChange={(e) =>
+                  dispatch(
+                    setSearchPayload({ seatsRequired: Number(e.target.value) }),
+                  )
+                }
+                className="w-full cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-slate-700 outline-none focus:ring-0"
+              >
+                <option value="1">1 Passenger</option>
+                <option value="2">2 Passengers</option>
+                <option value="3">3 Passengers</option>
+                <option value="4">4 Passengers</option>
+                <option value="5">5 Passengers</option>
+                <option value="6">6 Passengers</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        {/* Passengers */}
-        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 transition-all duration-200 hover:border-emerald-300 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-emerald-500/10">
-          <Users size={21} className="shrink-0 text-emerald-600" />
-          <div className="min-w-0 flex-1">
-            <label
-              htmlFor="passengers"
-              className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400"
-            >
-              Passengers
-            </label>
-            <select
-              id="passengers"
-              value={searchPayload.seatsRequired}
-              onChange={(e) =>
-                dispatch(
-                  setSearchPayload({
-                    seatsRequired: Number(e.target.value),
-                  }),
-                )
-              }
-              className="w-full border-none bg-transparent p-0 text-sm font-semibold text-slate-700 outline-none focus:ring-0"
-            >
-              <option value="1">1 Passenger</option>
-              <option value="2">2 Passengers</option>
-              <option value="3">3 Passengers</option>
-              <option value="4">4 Passengers</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Search */}
+        {/* FULL WIDTH SEARCH BUTTON */}
         <button
+          type="button"
           onClick={handleSearch}
-          className="flex min-h-[68px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-7 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-xl active:translate-y-0"
+          className="group relative flex min-h-[58px] w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-800 px-6 text-base font-extrabold tracking-wide text-white shadow-lg shadow-emerald-700/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-700/25 active:translate-y-0"
         >
-          <Search size={19} />
-          Search
+          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+          <Search
+            size={21}
+            className="relative transition-transform duration-300 group-hover:scale-110"
+          />
+          <span className="relative">Search Available Rides</span>
         </button>
       </div>
     </div>

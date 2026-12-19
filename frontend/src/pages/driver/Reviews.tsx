@@ -28,8 +28,7 @@ const Reviews = () => {
     <Box
       sx={{
         minHeight: "100vh",
-        bgcolor: "#f1f5f9",
-        mt: "45px",
+        mt: "20px",
         p: { xs: 2, sm: 3, md: 4 },
       }}
     >
@@ -48,7 +47,7 @@ const Reviews = () => {
 
       {/* Error */}
       {!isFetchingReviews && fetchReviewsError && (
-        <Card sx={{ p: 3, borderRadius: 3 }}>
+        <Card sx={{ p: 3, borderRadius: 1 }}>
           <Typography color="error">{fetchReviewsError}</Typography>
         </Card>
       )}

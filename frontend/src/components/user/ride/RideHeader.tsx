@@ -21,10 +21,10 @@ const RideHeader = () => {
               </span>
             </div>
 
-            <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+            <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-slate-900 sm:text-5xl lg:text-[56px]">
               Book a Ride
               <br />
-              <span className="text-emerald-600">Not Just a Seat.</span>
+              <span className="text-emerald-800">Not Just a Seat</span>
             </h1>
 
             <p className="mt-7 text-base font-bold leading-7 max-w-9/12 text-slate-600 sm:text-lg">

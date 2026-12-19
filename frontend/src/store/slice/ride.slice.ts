@@ -19,7 +19,7 @@ const initialState: RideState = {
     dropAddress: "",
     pickupCoordinates: [0, 0],
     dropCoordinates: [0, 0],
-    passengerCoordinates: [0, 0],
+    // passengerCoordinates: [0, 0],
     departureTime: "",
     startTime: "",
     endTime: "",

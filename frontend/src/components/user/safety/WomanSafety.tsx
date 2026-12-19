@@ -2,7 +2,7 @@ import { Heart, Shield } from 'lucide-react'
 
 const WomanSafety = () => {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-sky-200 via-white to-emerald-50 px-6 py-20 md:px-12 lg:px-20">
+    <section className="relative overflow-hidden bg-gradient-to-br from-sky-200 via-white to-emerald-50 px-6 py-10 md:px-12 lg:px-20">
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
           {/* Women's Safety Content */}
           <div className="rounded-3xl border border-purple-100 bg-white p-7 shadow-lg shadow-purple-100/50 md:p-10">

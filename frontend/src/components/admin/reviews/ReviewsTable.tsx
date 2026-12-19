@@ -4,29 +4,14 @@ import {
   TableCell,
   TableContainer,
   TableHead,
-  TablePagination,
   TableRow,
 } from "@mui/material";
-
-import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
-
-import {
-  setAdminReviewPage,
-  setAdminReviewRowsPerPage,
-} from "../../../store/slice/review.slice";
 
 import ReviewsTableHeader from "./ReviewsTableHeader";
 import ReviewTableContent from "./ReviewsTableContent";
 
 
 const ReviewsTable = () => {
-  const dispatch = useAppDispatch();
-
-  const {
-    adminReviewPage,
-    adminReviewRowsPerPage,
-    adminReviewPagination,
-  } = useAppSelector((state) => state.review);
 
   return (
     <Paper
@@ -64,24 +49,6 @@ const ReviewsTable = () => {
           <ReviewTableContent />
         </Table>
       </TableContainer>
-
-      <TablePagination
-        component="div"
-        count={adminReviewPagination.totalReviews}
-        page={adminReviewPage}
-        rowsPerPage={adminReviewRowsPerPage}
-        onPageChange={(_, newPage) =>
-          dispatch(setAdminReviewPage(newPage))
-        }
-        onRowsPerPageChange={(event) =>
-          dispatch(
-            setAdminReviewRowsPerPage(
-              parseInt(event.target.value, 10)
-            )
-          )
-        }
-        rowsPerPageOptions={[5, 10, 25]}
-      />
     </Paper>
   );
 };

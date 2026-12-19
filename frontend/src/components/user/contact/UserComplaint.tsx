@@ -3,7 +3,6 @@ import { AlertCircle, ArrowRight, Check, Upload } from "lucide-react";
 const UserComplaint = () => {
   return (
     <>
-      {/* ================= COMPLAINT SECTION ================= */}
       <div className="p-7 sm:p-10 lg:col-span-3 lg:p-12">
         <div className="grid lg:grid-cols-5">
           {/* Left Information */}

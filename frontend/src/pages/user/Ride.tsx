@@ -73,7 +73,7 @@ const Ride = () => {
                     dropCoordinates={searchPayload.dropCoordinates}
                     pickupAddress={searchPayload.pickupAddress}
                     dropAddress={searchPayload.dropAddress}
-                    passengerLocation={searchPayload.passengerCoordinates}
+                    // passengerLocation={searchPayload.passengerCoordinates}
                     nearbyDrivers={nearbyDrivers}
                     matchingRides={matchingRides}
                   />
