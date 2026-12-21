@@ -22,14 +22,14 @@ const DriverDetailsDialog = () => {
   );
 
   console.log("searchPayload in driver Details dialog", searchPayload);
-  
+
   const selectedDriver = driverDetailsDialog.selectedDriver;
 
   if (!driverDetailsDialog.open || !selectedDriver) return null;
 
   // Detect whether selected result is a matching ride or nearby driver
   const isMatchingRide = Array.isArray(selectedDriver.bookedUsers);
-  
+
   // Driver information
   const driver = selectedDriver.driver;
 
@@ -44,7 +44,7 @@ const DriverDetailsDialog = () => {
   const availableSeats = isMatchingRide
     ? selectedDriver.availableSeats
     : selectedDriver.totalSeats;
-    
+
   const departureTime = isMatchingRide
     ? selectedDriver.departureTime
     : searchPayload.departureTime;
@@ -57,7 +57,7 @@ const DriverDetailsDialog = () => {
 
   const departureDate =
     validDepartureDate &&
-    !isNaN(validDepartureDate.getTime())
+      !isNaN(validDepartureDate.getTime())
       ? validDepartureDate
       : null;
 
@@ -74,7 +74,7 @@ const DriverDetailsDialog = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5"
       onClick={handleClose}
     >
       <div
@@ -86,7 +86,7 @@ const DriverDetailsDialog = () => {
           scrollbarWidth: "none",
           msOverflowStyle: "none",
         }}
-        className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-[2rem] bg-white shadow-2xl [&::-webkit-scrollbar]:hidden"
+        className="relative z-[10000] max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-[2rem] bg-white shadow-2xl [&::-webkit-scrollbar]:hidden"
       >
         {/* Header */}
         <div className="relative overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 p-6 text-white">
@@ -368,10 +368,10 @@ const DriverDetailsDialog = () => {
                     <p className="text-sm font-bold text-slate-800">
                       {departureDate
                         ? departureDate.toLocaleTimeString("en-IN", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hour12: true,
-                          })
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true,
+                        })
                         : "Not available"}
                     </p>
                   </div>

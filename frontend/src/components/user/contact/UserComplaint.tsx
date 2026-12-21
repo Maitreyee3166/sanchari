@@ -70,7 +70,7 @@ const UserComplaint = () => {
                     User Name
                   </label>
                   <input type="text" placeholder="Enter your name"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"/>
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20" />
                 </div>
 
                 <div>
@@ -161,7 +161,12 @@ const UserComplaint = () => {
               {/* Submit */}
               <button
                 type="submit"
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-sm font-bold text-white shadow-md transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-lg"
+                className="group inline-flex w-full items-center justify-center gap-2 rounded-xl
+  bg-linear-to-r from-slate-900 via-emerald-950 to-teal-900
+  px-6 py-4 text-sm font-bold text-white shadow-md
+  transition duration-300 hover:-translate-y-0.5
+  hover:from-emerald-800 hover:via-emerald-700 hover:to-teal-700
+  hover:shadow-lg"
               >
                 Submit Complaint
                 <ArrowRight

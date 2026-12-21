@@ -1,5 +1,6 @@
-import rideBg from "../../assets/bgimg.png";
-
+// import rideBg from "../../assets/bgimg.png";
+// import rideBg from "../../assets/ridebgimg.png";
+import rideBg from "../../assets/rideherobg.png";
 import BecomeDriver from "../../components/auth/BecomeDriver";
 import RideResult from "../../components/user/ride/RideResult";
 import RideBottom from "../../components/user/ride/RideBottom";
@@ -17,7 +18,8 @@ const Ride = () => {
   const matchingRides = searchResults?.matchingRides ?? [];
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    // <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen">
       <section
         className="relative w-full min-h-[560px] bg-cover bg-center"
         style={{
@@ -28,7 +30,7 @@ const Ride = () => {
         <div className="absolute inset-0 bg-white/5" />
 
         {/* Text readability gradient */}
-        <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/35 to-transparent" />
 
         <div className="relative z-10 mx-auto max-w-7xl px-2 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
           {/* Header */}

@@ -1,3 +1,12 @@
+
+export interface RideSearchFormValues {
+  pickupAddress: string;
+  dropAddress: string;
+  departureTime: string;
+  seatsRequired: number;
+}
+
+
 export interface RideSearchPayload {
   pickupCoordinates: [number, number];
   dropCoordinates: [number, number];

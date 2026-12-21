@@ -28,8 +28,8 @@ const calculateDistance = (pickup, drop) => {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-// const SEARCH_RADIUS_METERS = 10000;
-const SEARCH_RADIUS_METERS = 100000;
+const SEARCH_RADIUS_METERS = 10000;
+// const SEARCH_RADIUS_METERS = 100000;
 
 const ONE_HOUR = 60 * 60 * 1000;
 
@@ -813,7 +813,7 @@ const rideController = {
             },
             key: "currentLocation",
             distanceField: "distance",
-            // maxDistance: SEARCH_RADIUS_METERS,
+            maxDistance: SEARCH_RADIUS_METERS,
             spherical: true,
 
             query: {
@@ -979,6 +979,1019 @@ const rideController = {
       return res.status(httpStatusCode.SERVER_ERROR).json({
         success: false,
         message: "Failed to search journeys.",
+        error:
+          process.env.NODE_ENV === "development" ? error.message : undefined,
+      });
+    }
+  },
+
+
+  // async searchRide(req, res) {
+  //   try {
+  //     // 1. Validate passenger
+
+  //     if (!req.user?.id || !mongoose.Types.ObjectId.isValid(req.user.id)) {
+  //       return res.status(401).json({
+  //         success: false,
+  //         message: "Invalid passenger ID.",
+  //       });
+  //     }
+
+  //     const passengerId = new mongoose.Types.ObjectId(req.user.id);
+
+  //     // 2. Request body
+
+  //     // const {
+  //     //   pickupCoordinates,
+  //     //   dropCoordinates,
+  //     //   departureTime,
+  //     //   vehicleType = "any",
+  //     //   seatsRequired = 1,
+  //     // } = req.body;
+
+  //     const {
+  //       pickupAddress: requestedPickupAddress,
+  //       dropAddress: requestedDropAddress,
+  //       pickupCoordinates,
+  //       dropCoordinates,
+  //       departureTime,
+  //       vehicleType = "any",
+  //       seatsRequired = 1,
+  //     } = req.body;
+
+  //     // Format: [longitude, latitude]
+
+  //     const validateCoordinates = (coordinates) => {
+  //       if (!Array.isArray(coordinates) || coordinates.length !== 2) {
+  //         return false;
+  //       }
+
+  //       const [longitude, latitude] = coordinates;
+
+  //       return (
+  //         typeof longitude === "number" &&
+  //         typeof latitude === "number" &&
+  //         Number.isFinite(longitude) &&
+  //         Number.isFinite(latitude) &&
+  //         longitude >= -180 &&
+  //         longitude <= 180 &&
+  //         latitude >= -90 &&
+  //         latitude <= 90
+  //       );
+  //     };
+
+  //     if (!validateCoordinates(pickupCoordinates)) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Valid pickup coordinates are required.",
+  //       });
+  //     }
+
+  //     if (!validateCoordinates(dropCoordinates)) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Valid drop coordinates are required.",
+  //       });
+  //     }
+
+  //     // 4. Validate departure time
+
+  //     if (!departureTime) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Departure time is required.",
+  //       });
+  //     }
+
+  //     const departure = new Date(departureTime);
+
+  //     if (Number.isNaN(departure.getTime())) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Invalid departure time.",
+  //       });
+  //     }
+
+  //     // 5. Validate seats
+
+  //     const seats = Number(seatsRequired);
+
+  //     if (!Number.isInteger(seats) || seats < 1) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Seats required must be a positive integer.",
+  //       });
+  //     }
+
+  //     // Reverse geocoding
+
+  //     // const getAddress = async (coordinates) => {
+  //     //   try {
+  //     //     const [longitude, latitude] = coordinates;
+
+  //     //     const response = await axios.get(
+  //     //       "https://nominatim.openstreetmap.org/reverse",
+  //     //       {
+  //     //         params: {
+  //     //           lat: latitude,
+  //     //           lon: longitude,
+  //     //           format: "json",
+  //     //         },
+  //     //         headers: {
+  //     //           "User-Agent": "SanchariRideApp/1.0",
+  //     //         },
+  //     //         timeout: 10000,
+  //     //       }
+  //     //     );
+
+  //     //     return (
+  //     //       response.data.display_name ||
+  //     //       "Location unavailable"
+  //     //     );
+  //     //   } catch (error) {
+  //     //     console.error(
+  //     //       "Reverse geocoding error:",
+  //     //       error.message
+  //     //     );
+
+  //     //     return "Location unavailable";
+  //     //   }
+  //     // };
+
+  //     // const [pickupAddress, dropAddress] = await Promise.all([
+  //     //   getAddress(pickupCoordinates),
+  //     //   getAddress(dropCoordinates),
+  //     // ]);
+
+  //     // Use frontend addresses first; reverse geocode only as fallback.
+
+  //     const getAddress = async (coordinates) => {
+  //       try {
+  //         const [longitude, latitude] = coordinates;
+
+  //         const response = await axios.get(
+  //           "https://nominatim.openstreetmap.org/reverse",
+  //           {
+  //             params: {
+  //               lat: latitude,
+  //               lon: longitude,
+  //               format: "json",
+  //             },
+  //             headers: {
+  //               "User-Agent": "SanchariRideApp/1.0",
+  //             },
+  //             timeout: 10000,
+  //           },
+  //         );
+
+  //         return response.data?.display_name || "Location unavailable";
+  //       } catch (error) {
+  //         console.error("Reverse geocoding error:", {
+  //           message: error.message,
+  //           status: error.response?.status,
+  //           response: error.response?.data,
+  //         });
+
+  //         return "Location unavailable";
+  //       }
+  //     };
+
+  //     const [pickupAddress, dropAddress] = await Promise.all([
+  //       requestedPickupAddress?.trim()
+  //         ? Promise.resolve(requestedPickupAddress.trim())
+  //         : getAddress(pickupCoordinates),
+
+  //       requestedDropAddress?.trim()
+  //         ? Promise.resolve(requestedDropAddress.trim())
+  //         : getAddress(dropCoordinates),
+  //     ]);
+
+  //     // Departure time window
+
+  //     const dayStart = new Date(departure);
+  //     dayStart.setUTCHours(0, 0, 0, 0);
+
+  //     const dayEnd = new Date(departure);
+  //     dayEnd.setUTCHours(23, 59, 59, 999);
+
+  //     const startTime = new Date(
+  //       Math.max(departure.getTime() - ONE_HOUR, dayStart.getTime()),
+  //     );
+
+  //     const endTime = new Date(
+  //       Math.min(departure.getTime() + ONE_HOUR, dayEnd.getTime()),
+  //     );
+
+  //     // Fare calculation
+
+  //     const calculateFare = (distanceInKm) => {
+  //       const BASE_FARE = 50;
+  //       const RATE_PER_KM = 10;
+
+  //       return Math.ceil(BASE_FARE + distanceInKm * RATE_PER_KM);
+  //     };
+
+  //     const calculateDistance = (coordinates1, coordinates2) => {
+  //       const [lon1, lat1] = coordinates1;
+  //       const [lon2, lat2] = coordinates2;
+
+  //       const toRad = (value) => (value * Math.PI) / 180;
+
+  //       const R = 6371;
+
+  //       const dLat = toRad(lat2 - lat1);
+  //       const dLon = toRad(lon2 - lon1);
+
+  //       const a =
+  //         Math.sin(dLat / 2) ** 2 +
+  //         Math.cos(toRad(lat1)) *
+  //           Math.cos(toRad(lat2)) *
+  //           Math.sin(dLon / 2) ** 2;
+
+  //       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  //     };
+
+  //     const distanceInKm = calculateDistance(
+  //       pickupCoordinates,
+  //       dropCoordinates,
+  //     );
+
+  //     const estimatedFare = calculateFare(distanceInKm);
+
+  //     const totalFare = estimatedFare * seats;
+
+  //     const discountedFarePerSeat = Math.ceil(estimatedFare * 0.94);
+
+  //     const totalDiscountedFare = discountedFarePerSeat * seats;
+
+  //     // Vehicle filter
+
+  //     const vehicleFilter = vehicleType !== "any" ? { vehicleType } : {};
+
+  //     // Get OSRM road route
+
+  //     const getRoadRoute = async (pickup, drop) => {
+  //       const [pickupLng, pickupLat] = pickup;
+  //       const [dropLng, dropLat] = drop;
+
+  //       const url =
+  //         `https://router.project-osrm.org/route/v1/driving/` +
+  //         `${pickupLng},${pickupLat};${dropLng},${dropLat}`;
+
+  //       const response = await axios.get(url, {
+  //         params: {
+  //           overview: "full",
+  //           geometries: "geojson",
+  //           steps: false,
+  //         },
+  //         timeout: 15000,
+  //       });
+
+  //       if (response.data.code !== "Ok" || !response.data.routes?.length) {
+  //         throw new Error("Unable to generate road route.");
+  //       }
+
+  //       return response.data.routes[0].geometry.coordinates;
+  //     };
+
+  //     const passengerRouteCoordinates = await getRoadRoute(
+  //       pickupCoordinates,
+  //       dropCoordinates,
+  //     );
+
+  //     // Route overlap calculation
+
+  //     const checkRouteOverlap = (
+  //       existingRouteCoordinates,
+  //       searchingRouteCoordinates,
+  //       searchingPickup,
+  //       searchingDrop,
+  //     ) => {
+  //       try {
+  //         if (
+  //           !Array.isArray(existingRouteCoordinates) ||
+  //           existingRouteCoordinates.length < 2 ||
+  //           !Array.isArray(searchingRouteCoordinates) ||
+  //           searchingRouteCoordinates.length < 2
+  //         ) {
+  //           return {
+  //             isMatch: false,
+  //             reason: "Invalid route coordinates",
+  //           };
+  //         }
+
+  //         const existingRoute = turf.lineString(existingRouteCoordinates);
+
+  //         const searchingRoute = turf.lineString(searchingRouteCoordinates);
+
+  //         const pickupPoint = turf.point(searchingPickup);
+  //         const dropPoint = turf.point(searchingDrop);
+
+  //         const MAX_DISTANCE_KM = 2;
+  //         const MIN_OVERLAP_PERCENTAGE = 70;
+
+  //         const nearestPickup = turf.nearestPointOnLine(
+  //           existingRoute,
+  //           pickupPoint,
+  //           { units: "kilometers" },
+  //         );
+
+  //         const nearestDrop = turf.nearestPointOnLine(
+  //           existingRoute,
+  //           dropPoint,
+  //           { units: "kilometers" },
+  //         );
+
+  //         const pickupDistance = nearestPickup.properties.dist;
+
+  //         const dropDistance = nearestDrop.properties.dist;
+
+  //         if (
+  //           pickupDistance > MAX_DISTANCE_KM ||
+  //           dropDistance > MAX_DISTANCE_KM
+  //         ) {
+  //           return {
+  //             isMatch: false,
+  //             reason: "Pickup or drop is too far from existing route",
+  //             pickupDistance,
+  //             dropDistance,
+  //           };
+  //         }
+
+  //         // Check route direction
+  //         if (
+  //           nearestDrop.properties.location <= nearestPickup.properties.location
+  //         ) {
+  //           return {
+  //             isMatch: false,
+  //             reason: "Opposite route direction",
+  //             pickupDistance,
+  //             dropDistance,
+  //           };
+  //         }
+
+  //         // Calculate overlap percentage
+  //         const routeLength = turf.length(searchingRoute, {
+  //           units: "kilometers",
+  //         });
+
+  //         let totalPoints = 0;
+  //         let overlappingPoints = 0;
+
+  //         const sampleInterval = 1;
+  //         const totalSamples = Math.ceil(routeLength);
+
+  //         for (let i = 0; i <= totalSamples; i++) {
+  //           const distance = Math.min(i * sampleInterval, routeLength);
+
+  //           const samplePoint = turf.along(searchingRoute, distance, {
+  //             units: "kilometers",
+  //           });
+
+  //           const nearestPoint = turf.nearestPointOnLine(
+  //             existingRoute,
+  //             samplePoint,
+  //             { units: "kilometers" },
+  //           );
+
+  //           totalPoints++;
+
+  //           if (nearestPoint.properties.dist <= MAX_DISTANCE_KM) {
+  //             overlappingPoints++;
+  //           }
+  //         }
+
+  //         const overlapPercentage =
+  //           totalPoints > 0 ? (overlappingPoints / totalPoints) * 100 : 0;
+
+  //         return {
+  //           isMatch: overlapPercentage >= MIN_OVERLAP_PERCENTAGE,
+  //           overlapPercentage,
+  //           pickupDistance,
+  //           dropDistance,
+  //         };
+  //       } catch (error) {
+  //         return {
+  //           isMatch: false,
+  //           reason: error.message,
+  //         };
+  //       }
+  //     };
+
+  //     // Find matching scheduled rides
+  //     // Search center = manually selected pickup
+
+  //     const matchingRidesRaw = await Ride.aggregate([
+  //       {
+  //         $geoNear: {
+  //           near: {
+  //             type: "Point",
+  //             coordinates: pickupCoordinates,
+  //           },
+  //           key: "pickupLocation",
+  //           distanceField: "pickupDistance",
+  //           maxDistance: SEARCH_RADIUS_METERS,
+  //           spherical: true,
+  //           query: {
+  //             driverId: { $ne: passengerId },
+  //             status: "scheduled",
+  //             availableSeats: { $gte: seats },
+  //             departureTime: {
+  //               $gte: startTime,
+  //               $lte: endTime,
+  //             },
+  //             ...vehicleFilter,
+  //           },
+  //         },
+  //       },
+
+  //       // Driver details
+  //       {
+  //         $lookup: {
+  //           from: "users",
+  //           localField: "driverId",
+  //           foreignField: "_id",
+  //           as: "driver",
+  //         },
+  //       },
+
+  //       { $unwind: "$driver" },
+
+  //       // Driver application
+  //       {
+  //         $lookup: {
+  //           from: "driverapplications",
+  //           localField: "driverId",
+  //           foreignField: "userId",
+  //           as: "driverApplication",
+  //         },
+  //       },
+
+  //       { $unwind: "$driverApplication" },
+
+  //       // Get driver's current GPS location
+  //       {
+  //         $lookup: {
+  //           from: DriverAvailability.collection.name,
+  //           localField: "driverId",
+  //           foreignField: "driverId",
+  //           as: "driverAvailability",
+  //         },
+  //       },
+
+  //       {
+  //         $unwind: {
+  //           path: "$driverAvailability",
+  //           preserveNullAndEmptyArrays: true,
+  //         },
+  //       },
+
+  //       // Confirmed booking summary
+  //       {
+  //         $lookup: {
+  //           from: Booking.collection.name,
+  //           let: { rideId: "$_id" },
+  //           pipeline: [
+  //             {
+  //               $match: {
+  //                 $expr: {
+  //                   $and: [
+  //                     { $eq: ["$rideId", "$$rideId"] },
+  //                     { $eq: ["$bookingStatus", "confirmed"] },
+  //                   ],
+  //                 },
+  //               },
+  //             },
+  //             {
+  //               $group: {
+  //                 _id: null,
+  //                 bookingCount: { $sum: 1 },
+  //                 seatsBooked: { $sum: "$seatsBooked" },
+  //               },
+  //             },
+  //           ],
+  //           as: "bookingSummary",
+  //         },
+  //       },
+
+  //       {
+  //         $addFields: {
+  //           confirmedBookings: {
+  //             $ifNull: [
+  //               {
+  //                 $arrayElemAt: ["$bookingSummary.bookingCount", 0],
+  //               },
+  //               0,
+  //             ],
+  //           },
+
+  //           bookedSeats: {
+  //             $ifNull: [
+  //               {
+  //                 $arrayElemAt: ["$bookingSummary.seatsBooked", 0],
+  //               },
+  //               0,
+  //             ],
+  //           },
+  //         },
+  //       },
+
+  //       // Booked passengers
+  //       {
+  //         $lookup: {
+  //           from: Booking.collection.name,
+  //           let: { rideId: "$_id" },
+  //           pipeline: [
+  //             {
+  //               $match: {
+  //                 $expr: {
+  //                   $and: [
+  //                     { $eq: ["$rideId", "$$rideId"] },
+  //                     { $eq: ["$bookingStatus", "confirmed"] },
+  //                   ],
+  //                 },
+  //               },
+  //             },
+
+  //             {
+  //               $lookup: {
+  //                 from: "users",
+  //                 localField: "passengerId",
+  //                 foreignField: "_id",
+  //                 as: "passenger",
+  //               },
+  //             },
+
+  //             {
+  //               $unwind: {
+  //                 path: "$passenger",
+  //                 preserveNullAndEmptyArrays: true,
+  //               },
+  //             },
+
+  //             {
+  //               $project: {
+  //                 _id: 1,
+  //                 passengerId: 1,
+  //                 seatsBooked: 1,
+  //                 fare: 1,
+  //                 bookingStatus: 1,
+  //                 confirmedAt: 1,
+
+  //                 passenger: {
+  //                   _id: "$passenger._id",
+  //                   name: "$passenger.name",
+  //                   email: "$passenger.email",
+  //                   phone: "$passenger.phone",
+  //                   image: "$passenger.image",
+  //                   role: "$passenger.role",
+  //                   isVerified: "$passenger.isVerified",
+  //                 },
+  //               },
+  //             },
+  //           ],
+  //           as: "bookedUsers",
+  //         },
+  //       },
+
+  //       // Final projection
+  //       {
+  //         $project: {
+  //           driverCurrentLocation: "$driverAvailability.currentLocation",
+
+  //           driverId: 1,
+  //           journeyRequestId: 1,
+  //           pickupLocation: 1,
+  //           dropLocation: 1,
+  //           routePath: 1,
+  //           departureTime: 1,
+  //           estimatedDurationMinutes: 1,
+  //           vehicleType: 1,
+  //           vehicleNumber: 1,
+  //           vehicleModel: 1,
+  //           totalPassengerSeats: 1,
+  //           availableSeats: 1,
+  //           pricePerSeat: 1,
+  //           status: 1,
+  //           pickupDistance: 1,
+  //           confirmedBookings: 1,
+  //           bookedSeats: 1,
+
+  //           driver: {
+  //             _id: "$driver._id",
+  //             name: "$driver.name",
+  //             email: "$driver.email",
+  //             phone: "$driver.phone",
+  //             image: "$driver.image",
+  //             role: "$driver.role",
+  //             isVerified: "$driver.isVerified",
+  //           },
+
+  //           bookedUsers: 1,
+
+  //           driverApplication: {
+  //             vehicleType: "$driverApplication.vehicleType",
+  //             vehicleModel: "$driverApplication.vehicleModel",
+  //             vehicleNumber: "$driverApplication.vehicleNumber",
+  //           },
+  //         },
+  //       },
+  //     ]);
+
+  //     //  Check matching ride routes
+
+  //     const matchingRideResults = await Promise.all(
+  //       matchingRidesRaw.map(async (ride) => {
+  //         try {
+  //           let existingRouteCoordinates = ride.routePath?.coordinates;
+
+  //           if (
+  //             !Array.isArray(existingRouteCoordinates) ||
+  //             existingRouteCoordinates.length < 2
+  //           ) {
+  //             existingRouteCoordinates = await getRoadRoute(
+  //               ride.pickupLocation.coordinates,
+  //               ride.dropLocation.coordinates,
+  //             );
+  //           }
+
+  //           const overlap = checkRouteOverlap(
+  //             existingRouteCoordinates,
+  //             passengerRouteCoordinates,
+  //             pickupCoordinates,
+  //             dropCoordinates,
+  //           );
+
+  //           if (!overlap.isMatch) {
+  //             return null;
+  //           }
+
+  //           return {
+  //             ...ride,
+  //             ...overlap,
+  //           };
+  //         } catch (error) {
+  //           console.error(
+  //             "Scheduled ride route error:",
+  //             ride._id,
+  //             error.message,
+  //           );
+
+  //           return null;
+  //         }
+  //       }),
+  //     );
+
+  //     const matchingRides = matchingRideResults.filter(Boolean);
+
+  //     // Nearby available drivers
+
+  //     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+
+  //     // const nearbyDrivers = await DriverAvailability.aggregate([
+  //     //   {
+  //     //     $geoNear: {
+  //     //       near: {
+  //     //         type: "Point",
+  //     //         coordinates: pickupCoordinates,
+  //     //       },
+  //     //       key: "currentLocation",
+  //     //       distanceField: "distance",
+  //     //       // maxDistance: SEARCH_RADIUS_METERS,
+  //     //       spherical: true,
+
+  //     //       query: {
+  //     //         driverId: { $ne: passengerId },
+  //     //         isAvailable: true,
+  //     //         totalSeats: { $gte: seats },
+  //     //         lastActiveAt: { $gte: thirtyMinutesAgo },
+  //     //       },
+  //     //     },
+  //     //   },
+
+  //     //   // Exclude drivers with an active ride
+  //     //   {
+  //     //     $lookup: {
+  //     //       from: "rides",
+  //     //       let: { driverId: "$driverId" },
+  //     //       pipeline: [
+  //     //         {
+  //     //           $match: {
+  //     //             $expr: {
+  //     //               $and: [
+  //     //                 { $eq: ["$driverId", "$$driverId"] },
+  //     //                 {
+  //     //                   $in: [
+  //     //                     "$status",
+  //     //                     ["scheduled", "ongoing"],
+  //     //                   ],
+  //     //                 },
+  //     //               ],
+  //     //             },
+  //     //           },
+  //     //         },
+  //     //         { $limit: 1 },
+  //     //       ],
+  //     //       as: "activeRide",
+  //     //     },
+  //     //   },
+
+  //     //   {
+  //     //     $match: {
+  //     //       activeRide: { $size: 0 },
+  //     //     },
+  //     //   },
+
+  //     //   // Driver details
+  //     //   {
+  //     //     $lookup: {
+  //     //       from: "users",
+  //     //       localField: "driverId",
+  //     //       foreignField: "_id",
+  //     //       as: "driver",
+  //     //     },
+  //     //   },
+
+  //     //   { $unwind: "$driver" },
+
+  //     //   // Driver application
+  //     //   {
+  //     //     $lookup: {
+  //     //       from: "driverapplications",
+  //     //       localField: "driverId",
+  //     //       foreignField: "userId",
+  //     //       as: "driverApplication",
+  //     //     },
+  //     //   },
+
+  //     //   { $unwind: "$driverApplication" },
+
+  //     //   // Final projection
+  //     //   {
+  //     //     $project: {
+  //     //       _id: 1,
+  //     //       driverId: 1,
+
+  //     //       // Actual driver GPS location from MongoDB
+  //     //       currentLocation: 1,
+
+  //     //       totalSeats: 1,
+  //     //       distance: 1,
+  //     //       lastActiveAt: 1,
+
+  //     //       driver: {
+  //     //         _id: "$driver._id",
+  //     //         name: "$driver.name",
+  //     //         image: "$driver.image",
+  //     //         phone: "$driver.phone",
+  //     //         isVerified: "$driver.isVerified",
+  //     //       },
+
+  //     //       driverApplication: {
+  //     //         vehicleType: "$driverApplication.vehicleType",
+  //     //         vehicleModel: "$driverApplication.vehicleModel",
+  //     //         vehicleNumber: "$driverApplication.vehicleNumber",
+  //     //       },
+  //     //     },
+  //     //   },
+  //     // ]);
+
+  //     const nearbyDrivers = await DriverAvailability.aggregate([
+  //       {
+  //         $geoNear: {
+  //           near: {
+  //             type: "Point",
+  //             coordinates: pickupCoordinates,
+  //           },
+  //           key: "currentLocation",
+  //           distanceField: "distance",
+  //           // maxDistance: SEARCH_RADIUS_METERS,
+  //           spherical: true,
+
+  //           query: {
+  //             driverId: { $ne: passengerId },
+  //             isAvailable: true,
+  //             totalSeats: { $gte: seats },
+  //             lastActiveAt: { $gte: thirtyMinutesAgo },
+  //           },
+  //         },
+  //       },
+
+  //       // Exclude drivers with an active ride
+  //       {
+  //         $lookup: {
+  //           from: "rides",
+  //           let: { driverId: "$driverId" },
+  //           pipeline: [
+  //             {
+  //               $match: {
+  //                 $expr: {
+  //                   $and: [
+  //                     { $eq: ["$driverId", "$$driverId"] },
+  //                     {
+  //                       $in: ["$status", ["scheduled", "ongoing"]],
+  //                     },
+  //                   ],
+  //                 },
+  //               },
+  //             },
+  //             { $limit: 1 },
+  //           ],
+  //           as: "activeRide",
+  //         },
+  //       },
+
+  //       {
+  //         $match: {
+  //           activeRide: { $size: 0 },
+  //         },
+  //       },
+
+  //       // Driver details
+  //       {
+  //         $lookup: {
+  //           from: "users",
+  //           localField: "driverId",
+  //           foreignField: "_id",
+  //           as: "driver",
+  //         },
+  //       },
+
+  //       { $unwind: "$driver" },
+
+  //       // Driver application
+  //       {
+  //         $lookup: {
+  //           from: "driverapplications",
+  //           localField: "driverId",
+  //           foreignField: "userId",
+  //           as: "driverApplication",
+  //         },
+  //       },
+
+  //       { $unwind: "$driverApplication" },
+
+  //       // Final projection
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           driverId: 1,
+
+  //           // Actual driver GPS location from MongoDB
+  //           currentLocation: 1,
+
+  //           totalSeats: 1,
+  //           distance: 1,
+  //           lastActiveAt: 1,
+
+  //           driver: {
+  //             _id: "$driver._id",
+  //             name: "$driver.name",
+  //             image: "$driver.image",
+  //             phone: "$driver.phone",
+  //             isVerified: "$driver.isVerified",
+  //           },
+
+  //           driverApplication: {
+  //             vehicleType: "$driverApplication.vehicleType",
+  //             vehicleModel: "$driverApplication.vehicleModel",
+  //             vehicleNumber: "$driverApplication.vehicleNumber",
+  //           },
+  //         },
+  //       },
+  //     ]);
+
+  //     // ---------------------------------------------
+  //     // 16. Debug results
+  //     // ---------------------------------------------
+
+  //     console.log("========== SEARCH RESULTS ==========");
+
+  //     console.log({
+  //       pickupCoordinates,
+  //       dropCoordinates,
+  //       nearbyDriversCount: nearbyDrivers.length,
+  //       matchingRidesCount: matchingRides.length,
+  //       nearbyDrivers,
+  //     });
+
+  //     nearbyDrivers.forEach((driver, index) => {
+  //       console.log(`Nearby driver ${index + 1}:`, {
+  //         name: driver.driver?.name,
+  //         coordinates: driver.currentLocation?.coordinates,
+  //         distanceKm: (driver.distance / 1000).toFixed(2),
+  //       });
+  //     });
+
+  //     matchingRides.forEach((ride, index) => {
+  //       console.log(`Matching ride ${index + 1}:`, {
+  //         driver: ride.driver?.name,
+  //         driverCurrentLocation:
+  //           ride.driverCurrentLocation?.coordinates || null,
+  //       });
+  //     });
+
+  //     // ---------------------------------------------
+  //     // 17. Final response
+  //     // ---------------------------------------------
+
+  //     return res.status(httpStatusCode.OK).json({
+  //       success: true,
+  //       message: "Journey search completed successfully.",
+
+  //       data: {
+  //         matchingRides,
+  //         nearbyDrivers,
+  //       },
+
+  //       counts: {
+  //         matchingRides: matchingRides.length,
+  //         nearbyDrivers: nearbyDrivers.length,
+  //         total: matchingRides.length + nearbyDrivers.length,
+  //       },
+
+  //       searchCriteria: {
+  //         pickupCoordinates,
+  //         dropCoordinates,
+  //         pickupAddress,
+  //         dropAddress,
+  //         departureTime: departure,
+  //         startTime,
+  //         endTime,
+  //         vehicleType,
+  //         seatsRequired: seats,
+  //         estimatedFare,
+  //         totalFare,
+  //         totalDiscountedFare,
+  //       },
+  //     });
+  //   } catch (error) {
+  //     console.error("Search journeys error:", error);
+
+  //     return res.status(httpStatusCode.SERVER_ERROR).json({
+  //       success: false,
+  //       message: "Failed to search journeys.",
+  //       error:
+  //         process.env.NODE_ENV === "development" ? error.message : undefined,
+  //     });
+  //   }
+  // },
+
+
+  // Forward geocoding: address -> coordinates
+  
+  async searchLocation(req, res) {
+    try {
+      const { q } = req.query;
+
+      if (typeof q !== "string" || !q.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Location query is required.",
+        });
+      }
+
+      const response = await axios.get(
+        "https://nominatim.openstreetmap.org/search",
+        {
+          params: {
+            q: q.trim(),
+            format: "jsonv2",
+            limit: 5,
+            addressdetails: 1,
+          },
+          headers: {
+            "User-Agent": "SanchariRideApp/1.0",
+          },
+          timeout: 10000,
+        },
+      );
+
+      const locations = response.data.map((item) => ({
+        display_name: item.display_name,
+        lat: Number(item.lat),
+        lon: Number(item.lon),
+        coordinates: [Number(item.lon), Number(item.lat)],
+        place_id: item.place_id,
+        type: item.type,
+        address: item.address,
+      }));
+
+      return res.status(httpStatusCode.OK).json({
+        success: true,
+        message: "Location search completed successfully.",
+        data: locations,
+      });
+    } catch (error) {
+      console.error("Forward geocoding error:", {
+        message: error.message,
+        status: error.response?.status,
+        response: error.response?.data,
+      });
+
+      return res.status(httpStatusCode.SERVER_ERROR).json({
+        success: false,
+        message: "Failed to search location.",
         error:
           process.env.NODE_ENV === "development" ? error.message : undefined,
       });

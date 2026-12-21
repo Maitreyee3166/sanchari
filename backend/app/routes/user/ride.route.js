@@ -7,6 +7,61 @@ const authCheck = require("../../middleware/authCheck");
 const roleCheck = require("../../middleware/roleCheck");
 
 
+
+/**
+ * @swagger
+ * /ride/location/search:
+ *   get:
+ *     summary: Search locations using an address
+ *     description: |
+ *       Searches for locations using OpenStreetMap Nominatim.
+ *       Converts the provided location query into geographic coordinates.
+ *
+ *       Returns:
+ *       - Location display name.
+ *       - Latitude and longitude.
+ *       - GeoJSON coordinate array [longitude, latitude].
+ *       - Address details and place information.
+ *
+ *     tags:
+ *       - User Rides
+ *
+ *     security:
+ *       - bearerAuth: []
+ *
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: Mahishadal, West Bengal, India
+ *         description: Location name or address to search.
+ *
+ *     responses:
+ *       200:
+ *         description: Location search completed successfully.
+ *
+ *       400:
+ *         description: Location query is missing or invalid.
+ *
+ *       401:
+ *         description: Unauthorized. Authentication token is missing or invalid.
+ *
+ *       403:
+ *         description: Forbidden. Only passengers can search locations.
+ *
+ *       500:
+ *         description: Failed to search location.
+ */
+router.get(
+  "/location/search",
+  authCheck,
+  roleCheck("user"),
+  rideController.searchLocation
+);
+
+
 /**
  * @swagger
  * /ride/search:

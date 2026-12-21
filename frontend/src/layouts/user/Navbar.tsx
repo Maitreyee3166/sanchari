@@ -19,17 +19,13 @@ const Navbar = () => {
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `relative py-2 text-[20px] font-semibold tracking-wide transition-all duration-300
-    ${
-      isActive
-        ? "text-emerald-200 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:rounded-full after:bg-gradient-to-r after:from-emerald-300 after:to-teal-300"
-        : "text-slate-200 hover:text-emerald-200"
+    ${isActive
+      ? "text-emerald-200 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:rounded-full after:bg-gradient-to-r after:from-emerald-300 after:to-teal-300"
+      : "text-slate-200 hover:text-emerald-200"
     }`;
 
   return (
-    <nav className="fixed left-0 top-0 z-50 w-full border-b border-white/10 bg-gradient-to-r from-[#022C22] via-[#073B3A] to-[#0B3045] text-white shadow-[0_8px_30px_rgba(2,20,30,0.25)]">
-
-      {/* Subtle top accent */}
-      {/* <div className="h-[2px] w-full bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400" /> */}
+     <nav className="fixed left-0 top-0 z-50 w-full border-b border-white/10 bg-gradient-to-r from-[#061B2D] via-[#092D3A] to-[#061B2D] text-white shadow-[0_8px_30px_rgba(2,20,30,0.25)]">
 
       <div className="mx-auto flex h-[72px] w-full max-w-[1600px] justify-between px-4 sm:px-7 lg:px-8">
 
@@ -107,61 +103,61 @@ const Navbar = () => {
               onClick={() => dispatch(handleOpenAuthDialog())}
               variant="contained"
               sx={{
-  borderRadius: "12px",
-  background: "linear-gradient(135deg, #10B981 0%, #0D9488 50%, #0F766E 100%)",
-  color: "#FFFFFF",
-  px: 3,
-  py: 1.2,
-  fontSize: "14px",
-  fontWeight: 800,
-  textTransform: "none",
-  letterSpacing: "0.3px",
-  boxShadow: "0 6px 20px rgba(45, 212, 191, 0.22)",
-  transition: "all 0.3s ease",
-  "&:hover": {
-    background: "linear-gradient(135deg, #6EE7B7 0%, #5EEAD4 50%, #67E8F9 100%)",
-    transform: "translateY(-3px)",
-    boxShadow: "0 10px 26px rgba(45, 212, 191, 0.35)",
-    color: "black",
-  },
-  "&:active": {
-    transform: "scale(0.97)",
-  },
-}}
+                borderRadius: "12px",
+                background: "linear-gradient(135deg, #10B981 0%, #0D9488 50%, #0F766E 100%)",
+                color: "#FFFFFF",
+                px: 3,
+                py: 1.2,
+                fontSize: "14px",
+                fontWeight: 800,
+                textTransform: "none",
+                letterSpacing: "0.3px",
+                boxShadow: "0 6px 20px rgba(45, 212, 191, 0.22)",
+                transition: "all 0.3s ease",
+                "&:hover": {
+                  background: "linear-gradient(135deg, #6EE7B7 0%, #5EEAD4 50%, #67E8F9 100%)",
+                  transform: "translateY(-3px)",
+                  boxShadow: "0 10px 26px rgba(45, 212, 191, 0.35)",
+                  color: "black",
+                },
+                "&:active": {
+                  transform: "scale(0.97)",
+                },
+              }}
             >
               Login
             </Button>
           )}
 
-           <Button
-              onClick={() => dispatch(handleOpenAuthDialog())}
-              variant="contained"
-             sx={{
-  borderRadius: "12px",
-  background: "linear-gradient(135deg, #10B981 0%, #0D9488 50%, #0F766E 100%)",
-  color: "#FFFFFF",
-  px: 3,
-  py: 1.2,
-  fontSize: "14px",
-  fontWeight: 800,
-  textTransform: "none",
-  letterSpacing: "0.3px",
-  border: "1px solid rgba(255,255,255,0.2)",
-  boxShadow: "0 5px 16px rgba(37,99,235,0.3)",
-  transition: "all 0.3s ease",
-  "&:hover": {
-    background: "linear-gradient(135deg, #6EE7B7 0%, #5EEAD4 50%, #67E8F9 100%)",
-    transform: "translateY(-3px)",
-    boxShadow: "0 10px 26px rgba(45, 212, 191, 0.35)",
-    color: "black",
-  },
-  "&:active": {
-    transform: "scale(0.97)",
-  },
-}}
-            >
-              SOS
-            </Button>
+          <Button
+            onClick={() => dispatch(handleOpenAuthDialog())}
+            variant="contained"
+            sx={{
+              borderRadius: "12px",
+              background: "linear-gradient(135deg, #10B981 0%, #0D9488 50%, #0F766E 100%)",
+              color: "#FFFFFF",
+              px: 3,
+              py: 1.2,
+              fontSize: "14px",
+              fontWeight: 800,
+              textTransform: "none",
+              letterSpacing: "0.3px",
+              border: "1px solid rgba(255,255,255,0.2)",
+              boxShadow: "0 5px 16px rgba(37,99,235,0.3)",
+              transition: "all 0.3s ease",
+              "&:hover": {
+                background: "linear-gradient(135deg, #6EE7B7 0%, #5EEAD4 50%, #67E8F9 100%)",
+                transform: "translateY(-3px)",
+                boxShadow: "0 10px 26px rgba(45, 212, 191, 0.35)",
+                color: "black",
+              },
+              "&:active": {
+                transform: "scale(0.97)",
+              },
+            }}
+          >
+            SOS
+          </Button>
 
           <AuthDialog />
         </div>

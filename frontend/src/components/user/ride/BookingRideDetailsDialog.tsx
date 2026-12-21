@@ -19,7 +19,7 @@ const BookingRideDetailsDialog = () => {
   if (!rideDialog.open || !rideDialog.selectedRide) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
       <div
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-4xl bg-white shadow-2xl [&::-webkit-scrollbar]:hidden"

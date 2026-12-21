@@ -2,6 +2,8 @@ const User = require("../../models/User");
 const DriverApplication = require("../../models/DriverApplication");
 const httpStatusCode = require("../../utils/httpStatusCode");
 const mongoose = require("mongoose");
+const sendEmail = require("../../utils/sendEmail");
+
 
 class AdminDriverController {
   async allDrivers(req, res) {
@@ -202,6 +204,8 @@ class AdminDriverController {
       user.role = status === "approved" ? "driver" : "user";
        user.isVerified = true;
       await user.save();
+
+      await sendEmail(req, user, "driverApproved");
 
       // Fetch complete updated details
       const updatedApplication = await DriverApplication.aggregate([

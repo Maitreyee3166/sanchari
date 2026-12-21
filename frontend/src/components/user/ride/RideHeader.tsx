@@ -21,12 +21,13 @@ const RideHeader = () => {
               </span>
             </div>
 
-            <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-slate-900 sm:text-5xl lg:text-[56px]">
-              Book a Ride
-              <br />
-              <span className="text-emerald-800">Not Just a Seat</span>
-            </h1>
-
+<h1 className="text-xs font-extrabold leading-[1.12] tracking-tight text-emerald-950 sm:text-6xl lg:text-[62px]">
+          Book a Ride
+          <span className="block bg-gradient-to-r from-emerald-800 to-teal-600 bg-clip-text text-transparent">
+            Not Just a Seat
+          </span>
+         
+        </h1>
             <p className="mt-7 text-base font-bold leading-7 max-w-9/12 text-slate-600 sm:text-lg">
               Connect with people travelling your way and book a comfortable
               shared ride with Sanchari.

@@ -37,7 +37,7 @@ const SearchCard = () => {
                   </div>
                 </div>
 
-                <button className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-900 px-5 py-4 font-bold text-white transition">
+                <button className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-cyan-950 via-cyan-800 to-cyan-950 px-5 py-4 font-bold text-white transition">
                   <Search size={19} />
                   Find people on my route
                 </button>

@@ -35,7 +35,7 @@ const Footer = () => {
           {/* Brand information */}
           <div className="flex flex-col items-center sm:items-start">
             <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-3xl font-black text-[#062B2A] shadow-lg">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-800 text-3xl font-black text-white shadow-lg">
                 S
               </div>
 
@@ -181,11 +181,10 @@ const Footer = () => {
                   Kolkata, Sector V
                 </span>
               </li>
-
               <li className="flex items-center justify-center gap-3 sm:justify-start">
                 <Clock3 size={18} className="shrink-0 text-teal-300" />
                 <span className="text-sm text-slate-300">
-                  Support: 24 × 7
+                  Support: 24 X 7
                 </span>
               </li>
             </ul>
@@ -211,7 +210,7 @@ const Footer = () => {
         {/* Copyright */}
         <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 py-3 text-center sm:flex-row sm:text-left">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 font-black text-[#062B2A]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-teal-800 font-black text-white">
               S
             </div>
             <span className="font-bold text-white">Sanchari</span>
