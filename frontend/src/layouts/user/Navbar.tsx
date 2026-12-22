@@ -130,7 +130,6 @@ const Navbar = () => {
           )}
 
           <Button
-            onClick={() => dispatch(handleOpenAuthDialog())}
             variant="contained"
             sx={{
               borderRadius: "12px",

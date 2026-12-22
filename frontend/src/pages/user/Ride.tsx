@@ -8,6 +8,7 @@ import { useAppSelector } from "../../hooks/useRedux";
 import RideHeader from "../../components/user/ride/RideHeader";
 import SearchBox from "../../components/user/ride/SearchBox";
 import SearchResultsMap from "../../components/user/ride/SearchResultsMap";
+import SanchariBenefits from "../../components/user/ride/SanchariBenefits";
 
 const Ride = () => {
   const { searchPayload, searchCriteria, searchResults } = useAppSelector(
@@ -41,6 +42,8 @@ const Ride = () => {
           <SearchBox />
         </div>
       </section>
+
+      <SanchariBenefits />
 
       {searchCriteria && (
         <div className="mx-auto my-8 w-full max-w-[1600px] px-6 lg:px-10">
