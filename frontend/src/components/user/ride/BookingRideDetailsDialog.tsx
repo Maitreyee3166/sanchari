@@ -9,7 +9,7 @@ import SeatSelectionSection from "./SeatSelectionSection";
 
 import BookingDialogFooter from "./BookingDialogFooter";
 import FareSummarySection from "./FareSummarySection";
-
+import { createPortal } from "react-dom";
 
 const BookingRideDetailsDialog = () => {
 
@@ -18,7 +18,7 @@ const BookingRideDetailsDialog = () => {
 
   if (!rideDialog.open || !rideDialog.selectedRide) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5">
       <div
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
@@ -66,7 +66,9 @@ const BookingRideDetailsDialog = () => {
           <BookingDialogFooter />
         </div>
       </div>
-    </div>
+    </div>,
+
+    document.body
   );
 };
 

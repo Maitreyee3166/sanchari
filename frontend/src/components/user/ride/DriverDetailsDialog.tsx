@@ -11,6 +11,8 @@ import {
   Mail,
 } from "lucide-react";
 
+import { createPortal } from "react-dom";
+
 import { useAppDispatch, useAppSelector } from "../../../hooks/useRedux";
 import { closeDriverDetailsDialog } from "../../../store/slice/ride.slice";
 
@@ -72,7 +74,7 @@ const DriverDetailsDialog = () => {
     dispatch(closeDriverDetailsDialog());
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5"
       onClick={handleClose}
@@ -432,7 +434,9 @@ const DriverDetailsDialog = () => {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+
+    document.body
   );
 };
 
