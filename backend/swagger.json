@@ -9,11 +9,15 @@
     }
   },
   "servers": [
-    {
-      "url": "http://localhost:3007",
-      "description": "Local Development Server"
-    }
-  ],
+  {
+    "url": "https://sanchari-backend.onrender.com",
+    "description": "Production Server"
+  },
+  {
+    "url": "http://localhost:3007",
+    "description": "Local Server"
+  }
+],
   "tags": [
     {
       "name": "Auth",
