@@ -79,6 +79,63 @@
 //   }
 // };
 
+// import api from "../../api/api";
+
+// interface GeocodingResult {
+//   lat: number;
+//   lon: number;
+//   display_name: string;
+//   coordinates: [number, number];
+// }
+
+// const SERVER_URL = import.meta.env.VITE_SERVER_URL;
+
+// export const geocodeLocation = async (address: string) => {
+//   if (!address.trim()) {
+//     throw new Error("Please enter a location.");
+//   }
+
+//   if (!SERVER_URL) {
+//     throw new Error("Backend URL is not configured.");
+//   }
+
+//   try {
+//     const query = `${address.trim()}, West Bengal, India`;
+
+//     const url = new URL("/ride/location/search", SERVER_URL);
+//     url.searchParams.set("q", query);
+
+//     const response = await api.get(url.toString());
+
+//     if (!response.data.success) {
+//       throw new Error(response.data.message || "Unable to find location.");
+//     }
+
+//     const location: GeocodingResult = response.data.data?.[0];
+
+//     if (!location) {
+//       throw new Error(`Location not found: ${address}`);
+//     }
+
+//     return {
+//       address: location.display_name,
+//       coordinates: location.coordinates,
+//     };
+//   } catch (error: any) {
+//     console.error("Geocoding error:", error);
+
+//     throw new Error(
+//       error?.response?.data?.message ||
+//       error.message ||
+//       "Unable to find location."
+//     );
+//   }
+// };
+
+
+
+
+
 import api from "../../api/api";
 
 interface GeocodingResult {
@@ -103,15 +160,22 @@ export const geocodeLocation = async (address: string) => {
     const query = `${address.trim()}, West Bengal, India`;
 
     const url = new URL("/ride/location/search", SERVER_URL);
-    url.searchParams.set("q", query);
 
-    const response = await api.get(url.toString());
+    const response = await api.get(url.toString(), {
+      params: {
+        q: query,
+      },
+      timeout: 20000,
+    });
 
-    if (!response.data.success) {
-      throw new Error(response.data.message || "Unable to find location.");
+    if (!response.data?.success) {
+      throw new Error(
+        response.data?.message || "Unable to find location."
+      );
     }
 
-    const location: GeocodingResult = response.data.data?.[0];
+    const location: GeocodingResult | undefined =
+      response.data.data?.[0];
 
     if (!location) {
       throw new Error(`Location not found: ${address}`);
@@ -126,7 +190,7 @@ export const geocodeLocation = async (address: string) => {
 
     throw new Error(
       error?.response?.data?.message ||
-      error.message ||
+      error?.message ||
       "Unable to find location."
     );
   }

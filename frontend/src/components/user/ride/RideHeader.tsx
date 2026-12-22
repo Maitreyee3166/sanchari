@@ -21,7 +21,7 @@ const RideHeader = () => {
               </span>
             </div>
 
-<h1 className="text-xs font-extrabold leading-[1.12] tracking-tight text-emerald-950 sm:text-6xl lg:text-[62px]">
+<h1 className="text-xs font-extrabold leading-[1.12] tracking-tight text-emerald-950 sm:text-6xl lg:text-[58px]">
           Book a Ride
           <span className="block bg-gradient-to-r from-emerald-800 to-teal-600 bg-clip-text text-transparent">
             Not Just a Seat
