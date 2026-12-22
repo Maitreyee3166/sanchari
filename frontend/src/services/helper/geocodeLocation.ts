@@ -159,9 +159,9 @@ export const geocodeLocation = async (address: string) => {
   try {
     const query = `${address.trim()}, West Bengal, India`;
 
-    const url = new URL("/ride/location/search", SERVER_URL);
+    const url = "/ride/location/search";
 
-    const response = await api.get(url.toString(), {
+    const response = await api.get(url, {
       params: {
         q: query,
       },

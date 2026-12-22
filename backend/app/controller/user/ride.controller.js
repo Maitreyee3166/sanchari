@@ -1940,63 +1940,127 @@ const rideController = {
 
   // Forward geocoding: address -> coordinates
   
-  async searchLocation(req, res) {
-    try {
-      const { q } = req.query;
+  // async searchLocation(req, res) {
+  //   try {
+  //     const { q } = req.query;
 
-      if (typeof q !== "string" || !q.trim()) {
-        return res.status(400).json({
-          success: false,
-          message: "Location query is required.",
-        });
-      }
+  //     if (typeof q !== "string" || !q.trim()) {
+  //       return res.status(400).json({
+  //         success: false,
+  //         message: "Location query is required.",
+  //       });
+  //     }
 
-      const response = await axios.get(
-        "https://nominatim.openstreetmap.org/search",
-        {
-          params: {
-            q: q.trim(),
-            format: "jsonv2",
-            limit: 5,
-            addressdetails: 1,
-          },
-          headers: {
-            "User-Agent": "SanchariRideApp/1.0",
-          },
-          timeout: 10000,
-        },
-      );
+  //     const response = await axios.get(
+  //       "https://nominatim.openstreetmap.org/search",
+  //       {
+  //         params: {
+  //           q: q.trim(),
+  //           format: "jsonv2",
+  //           limit: 5,
+  //           addressdetails: 1,
+  //         },
+  //         headers: {
+  //           "User-Agent": "SanchariRideApp/1.0",
+  //         },
+  //         timeout: 10000,
+  //       },
+  //     );
 
-      const locations = response.data.map((item) => ({
-        display_name: item.display_name,
-        lat: Number(item.lat),
-        lon: Number(item.lon),
-        coordinates: [Number(item.lon), Number(item.lat)],
-        place_id: item.place_id,
-        type: item.type,
-        address: item.address,
-      }));
+  //     const locations = response.data.map((item) => ({
+  //       display_name: item.display_name,
+  //       lat: Number(item.lat),
+  //       lon: Number(item.lon),
+  //       coordinates: [Number(item.lon), Number(item.lat)],
+  //       place_id: item.place_id,
+  //       type: item.type,
+  //       address: item.address,
+  //     }));
 
-      return res.status(httpStatusCode.OK).json({
-        success: true,
-        message: "Location search completed successfully.",
-        data: locations,
-      });
-    } catch (error) {
-      console.error("Forward geocoding error:", {
-        message: error.message,
-        status: error.response?.status,
-        response: error.response?.data,
-      });
+  //     return res.status(httpStatusCode.OK).json({
+  //       success: true,
+  //       message: "Location search completed successfully.",
+  //       data: locations,
+  //     });
+  //   } catch (error) {
+  //     console.error("Forward geocoding error:", {
+  //       message: error.message,
+  //       status: error.response?.status,
+  //       response: error.response?.data,
+  //     });
 
-      return res.status(httpStatusCode.SERVER_ERROR).json({
+  //     return res.status(httpStatusCode.SERVER_ERROR).json({
+  //       success: false,
+  //       message: "Failed to search location.",
+  //       error:
+  //         process.env.NODE_ENV === "development" ? error.message : undefined,
+  //     });
+  //   }
+  // },
+
+
+
+async searchLocation(req, res) {
+  try {
+    const { q } = req.query;
+
+    if (typeof q !== "string" || !q.trim()) {
+      return res.status(400).json({
         success: false,
-        message: "Failed to search location.",
-        error:
-          process.env.NODE_ENV === "development" ? error.message : undefined,
+        message: "Location query is required.",
       });
     }
-  },
+
+    const response = await axios.get(
+  "https://nominatim.openstreetmap.org/search",
+  {
+    params: {
+      q: q.trim(),
+      format: "jsonv2",
+      limit: 5,
+      addressdetails: 1,
+    },
+    headers: {
+      "User-Agent": "SanchariRideApp/1.0 (contact: your-email@gmail.com)",
+      "Accept": "application/json",
+      "Accept-Language": "en",
+    },
+    timeout: 15000,
+  }
+);
+
+    const locations = response.data.map((item) => ({
+      display_name: item.display_name,
+      lat: Number(item.lat),
+      lon: Number(item.lon),
+      coordinates: [Number(item.lon), Number(item.lat)],
+      place_id: item.place_id,
+      type: item.type,
+      address: item.address,
+    }));
+
+    return res.status(httpStatusCode.OK).json({
+      success: true,
+      message: "Location search completed successfully.",
+      data: locations,
+    });
+
+  } catch (error) {
+    console.error("Forward geocoding error:", {
+      message: error.message,
+      status: error.response?.status,
+      response: error.response?.data,
+      headers: error.response?.headers,
+      code: error.code,
+      url: error.config?.url,
+    });
+
+    return res.status(httpStatusCode.SERVER_ERROR).json({
+      success: false,
+      message: "Failed to search location.",
+    });
+  }
+},
 
   async createRideRequest(req, res) {
     try {
